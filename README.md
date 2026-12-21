@@ -31,7 +31,7 @@ src/
 └── styles/main.css               design tokens + estilos
 public/
 ├── assets/media/projects/        prints dos cases (.webp)
-├── assets/Roberto_GabrielCV.pdf
+├── assets/Roberto_Miranda_CV.pdf
 ├── favicon.svg
 └── og.jpg
 scripts/prepare-sites-build.mjs   worker de SPA fallback (Cloudflare)
