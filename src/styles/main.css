@@ -339,9 +339,8 @@ main:focus {
 
 .hero {
   display: grid;
-  align-content: end;
+  align-content: start;
   gap: var(--space-4);
-  min-height: 88svh;
   padding: calc(96px + var(--space-5)) var(--pad-x) var(--space-5);
 }
 
@@ -360,6 +359,8 @@ main:focus {
 
 @media (min-width: 1100px) {
   .hero {
+    min-height: 88svh;
+    align-content: end;
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     column-gap: var(--space-5);
     align-items: end;
@@ -463,7 +464,7 @@ main:focus {
   transform: translateY(3px);
 }
 
-@media (max-width: 760px) {
+@media (max-width: 700px) {
   .hero-meta {
     grid-template-columns: 1fr;
     gap: var(--space-2);
@@ -646,25 +647,79 @@ main:focus {
   border-radius: var(--radius-md);
 }
 
-@media (max-width: 900px) {
-  .work-layout {
+/* cartões: tablet e celular (sem mouse ou sem largura para a prévia ao lado) */
+.work-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5) var(--space-4);
+}
+
+.work-card__link {
+  display: grid;
+  gap: var(--space-3);
+  text-decoration: none;
+}
+
+.work-card__reel {
+  border-radius: var(--radius-md);
+}
+
+.work-card__body {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.work-card__title {
+  justify-self: start;
+  font-size: var(--title-1);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+
+.work-card__meta {
+  font-size: var(--body-sm);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.work-card__meta::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: var(--tone, var(--clay-coral));
+  vertical-align: 0.05em;
+}
+
+.work-card__summary {
+  font-size: var(--body-md);
+  line-height: 1.55;
+  max-width: 46ch;
+}
+
+.work-card__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.3rem;
+  font-weight: 650;
+}
+
+.work-card__link:active .work-card__reel {
+  transform: scale(0.985);
+}
+
+.work-card__reel {
+  transition: transform 0.2s;
+}
+
+@media (max-width: 700px) {
+  .work-cards {
     grid-template-columns: 1fr;
-  }
-
-  .work-row {
-    grid-template-columns: 14px 1fr auto;
-  }
-
-  .work-kind {
-    display: none;
-  }
-
-  .work-title {
-    color: var(--ink);
-  }
-
-  .work-dot {
-    transform: scale(1);
+    gap: var(--space-5);
   }
 }
 

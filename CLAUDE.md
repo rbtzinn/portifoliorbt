@@ -57,8 +57,12 @@ métricas, `gallery` opcional). Painel, índice e case saem sozinhos.
   `restartKey` reinicia o clipe quando o projeto em foco muda.
 - Licença Remotion: gratuita para pessoa física (é o caso); `acknowledgeRemotionLicense`
   só cala o aviso do console. Se virar produto de empresa com 4+ pessoas, precisa licença.
-- Lista: desktop (≥900px) tem a tela fixa (`.work-preview`, sticky) com o clipe do item em
-  hover/foco; no celular cada linha leva o próprio clipe.
+- Lista: com mouse e ≥1100px (`(hover: hover) and (pointer: fine)`) é a lista tipográfica
+  com a tela fixa (`.work-preview`, sticky) que toca o clipe do item em hover/foco.
+  Tablet e celular usam cartões (`.work-cards`, 2 colunas até 700px, depois 1) com o clipe,
+  tipo, resumo e "Ver o case". Não use só largura para decidir: tablet largo não tem hover.
+- Hero só ocupa 88svh com o vídeo ao lado (≥1100px); abaixo disso começa logo após o header
+  (o vazio enorme no tablet em retrato vinha do `min-height` com `align-content: end`).
 
 ### Movimento
 

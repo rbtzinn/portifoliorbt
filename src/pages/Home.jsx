@@ -78,20 +78,50 @@ function Hero() {
 function WorkIndex() {
   const { lang, t } = useLang()
   const go = useTransitionNavigate()
-  const wide = useMediaQuery('(min-width: 900px)')
+  // Tela fixa com prévia só onde existe mouse e espaço; tablet e celular usam cartões.
+  const preview = useMediaQuery('(min-width: 1100px) and (hover: hover) and (pointer: fine)')
   const [current, setCurrent] = useState(projects[0].slug)
   const active = projects.find((p) => p.slug === current) ?? projects[0]
 
   const open = (e, project) => {
     e.preventDefault()
-    go(`/projetos/${project.slug}`, { title: e.currentTarget.querySelector('.work-title') })
+    go(`/projetos/${project.slug}`, { title: e.currentTarget.querySelector('.work-title, .work-card__title') })
+  }
+
+  if (!preview) {
+    return (
+      <section className="work" id="projetos" aria-labelledby="work-title">
+        <div className="work-head">
+          <h2 id="work-title" className="section-title">{t.workTitle}</h2>
+        </div>
+        <ul className="work-cards" data-stagger="">
+          {projects.map((project) => (
+            <li key={project.slug} className={`work-card panel--${project.color}`}>
+              <Link to={`/projetos/${project.slug}`} className="work-card__link" onClick={(e) => open(e, project)}>
+                <Reel kind="clip" inputProps={{ project, lang }} label={project.title} className="work-card__reel" />
+                <span className="work-card__body">
+                  <span className="work-card__title">{project.title}</span>
+                  <span className="work-card__meta">
+                    {project[lang].kind} · <span className="num">{project.year}</span>
+                  </span>
+                  <span className="work-card__summary">{project[lang].summary}</span>
+                  <span className="work-card__cta">
+                    {t.openCase} <Icon name="right" size={18} />
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
   }
 
   return (
     <section className="work" id="projetos" aria-labelledby="work-title">
       <div className="work-head">
         <h2 id="work-title" className="section-title">{t.workTitle}</h2>
-        {wide && <p className="work-hint">{t.workHint}</p>}
+        <p className="work-hint">{t.workHint}</p>
       </div>
       <div className="work-layout">
         <ol className="work-list" data-stagger="">
@@ -100,7 +130,7 @@ function WorkIndex() {
               <Link
                 to={`/projetos/${project.slug}`}
                 className="work-row"
-                aria-current={wide && current === project.slug ? 'true' : undefined}
+                aria-current={current === project.slug ? 'true' : undefined}
                 onMouseEnter={() => setCurrent(project.slug)}
                 onFocus={() => setCurrent(project.slug)}
                 onClick={(e) => open(e, project)}
@@ -111,26 +141,12 @@ function WorkIndex() {
                 <span className="work-year num">{project.year}</span>
                 <span className="sr-only">: {project[lang].summary} {t.openCase}</span>
               </Link>
-              {!wide && (
-                <Reel
-                  className="work-reel"
-                  kind="clip"
-                  inputProps={{ project, lang }}
-                  label={project.title}
-                />
-              )}
             </li>
           ))}
         </ol>
-        {wide && (
-          <div className="work-preview" aria-hidden="true">
-            <Reel
-              kind="clip"
-              inputProps={{ project: active, lang }}
-              restartKey={active.slug}
-            />
-          </div>
-        )}
+        <div className="work-preview" aria-hidden="true">
+          <Reel kind="clip" inputProps={{ project: active, lang }} restartKey={active.slug} />
+        </div>
       </div>
     </section>
   )
