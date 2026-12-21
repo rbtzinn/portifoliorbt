@@ -93,6 +93,9 @@ const projects = [
   },
 ]
 
+// Case do hero: fica no painel da EMPETUR, que tem print público (o Diligência 360 só mostra a tela de login)
+const featuredProject = projects.find((project) => project.title === 'Dashboard Cultural')
+
 const experience = [
   {
     role: 'Gestor Técnico — Compliance (TI & IA)',
@@ -366,8 +369,8 @@ export default function App() {
               <span>Case em destaque</span>
               <span>Em produção · 2026</span>
             </div>
-            <a className="hero-showcase__screen" href={projects[0].link} target="_blank" rel="noreferrer" aria-label="Abrir Dashboard Cultural em uma nova aba">
-              <img src={projects[0].image} alt="Dashboard Cultural da EMPETUR" width="1600" height="910" decoding="async" fetchpriority="high" />
+            <a className="hero-showcase__screen" href={featuredProject.link} target="_blank" rel="noreferrer" aria-label="Abrir Dashboard Cultural em uma nova aba">
+              <img src={featuredProject.image} alt="Dashboard Cultural da EMPETUR" width="1600" height="910" decoding="async" fetchpriority="high" />
               <span>Abrir case <Arrow /></span>
             </a>
             <div className="hero-showcase__caption">
