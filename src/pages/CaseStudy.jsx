@@ -6,6 +6,7 @@ import { findProject, projects } from '../data/projects.js'
 import { SplitWords } from '../components/Chrome.jsx'
 import { isMorphing, useReducedMotion, useStagger, useTransitionNavigate } from '../hooks.js'
 import Icon from '../components/Icon.jsx'
+import Reel from '../components/Reel.jsx'
 import NotFound from './NotFound.jsx'
 
 export default function CaseStudy() {
@@ -29,13 +30,6 @@ export default function CaseStudy() {
         gsap.from('.case-hero .word > span', { yPercent: 110, duration: 1, ease: 'expo.out', stagger: 0.06 })
       }
       gsap.from('.case-fade', { opacity: 0, y: 16, duration: 0.8, ease: 'expo.out', stagger: 0.07, delay: 0.2 })
-      if (rootRef.current?.querySelector('.case-shot')) {
-        gsap.fromTo('.case-shot img', { scale: 1.12 }, {
-          scale: 1,
-          ease: 'none',
-          scrollTrigger: { trigger: '.case-shot', start: 'top bottom', end: 'bottom top', scrub: true },
-        })
-      }
     }, rootRef)
     return () => ctx.revert()
   }, [reduce, project, slug])
@@ -68,13 +62,14 @@ export default function CaseStudy() {
         </div>
       </header>
 
-      {project.shot !== 'none' && (
-        <figure className={`case-shot${project.shot === 'natural' ? ' case-shot--natural' : ''}`}>
-          <div className="case-shot__frame">
-            <img src={project.image} alt={`${project.title}: ${copy.summary}`} />
-          </div>
-        </figure>
-      )}
+      <Reel
+        className="case-reel"
+        kind="case"
+        inputProps={{ project, lang }}
+        loop={false}
+        restartKey={slug}
+        label={t.caseReel}
+      />
 
       <section className="case-section" aria-labelledby="case-problem">
         <h2 id="case-problem" className="case-label">{t.caseProblem}</h2>

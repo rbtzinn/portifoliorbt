@@ -1,6 +1,6 @@
 # Portfólio — Roberto Miranda
 
-Portfólio pessoal. React + Vite + GSAP, CSS escrito à mão com design tokens, PT/EN.
+Portfólio pessoal. React + Vite + GSAP + Remotion (Player), CSS escrito à mão com design tokens, PT/EN.
 
 ## Comandos
 
@@ -13,9 +13,11 @@ npm run preview  # serve o build
 
 ## Arquitetura
 
-Home editorial: nome e frase grandes, índice dos 6 projetos ao lado, e os projetos
-em painéis de tela cheia que se empilham na rolagem. Cada projeto abre uma página de case.
-(A versão anterior era uma mesa 3D em clay; foi descartada por ser pouco intuitiva.)
+Home editorial com motion graphics feitos em Remotion: texto à esquerda e showreel ao
+lado no topo; lista tipográfica de projetos com uma tela fixa que toca o clipe do projeto
+em foco; abertura animada no topo de cada case.
+(Versões descartadas: mesa 3D em clay, pouco intuitiva; painéis empilhando na rolagem,
+"cara de IA" na opinião do dono.)
 
 ```
 index.html                    meta tags, OG, fontes
@@ -28,7 +30,10 @@ src/data/projects.js          conteúdo dos 6 cases (PT/EN), métricas, galeria
 src/data/profile.js           links, experiência, stack
 src/components/Chrome.jsx     header, footer, LangToggle, SplitWords
 src/components/Icon.jsx       ícones SVG
-src/pages/Home.jsx            hero + índice, pilha de projetos, sobre, contato
+src/components/Reel.jsx       invólucro lazy do vídeo (Remotion vem em chunk separado)
+src/components/ReelPlayer.jsx Player/Thumbnail do Remotion, play só visível, botão de pausa
+src/remotion/scenes.jsx       composições: Showreel, ProjectClip (hover), CaseIntro (case)
+src/pages/Home.jsx            hero + showreel, lista com prévia, sobre, contato
 src/pages/CaseStudy.jsx       página de case
 src/styles/main.css           tokens + todos os estilos
 public/assets/media/projects/ prints (.webp) e gallery/ (telas extras)
@@ -37,25 +42,33 @@ public/assets/media/projects/ prints (.webp) e gallery/ (telas extras)
 Para adicionar um projeto: um item em `data/projects.js` (cor em `color`, ao menos 2
 métricas, `gallery` opcional). Painel, índice e case saem sozinhos.
 
-### Pilha de projetos
+### Motion graphics (Remotion)
 
-- Desktop com altura (`min-width: 900px` e `min-height: 680px`) e sem movimento reduzido:
-  `.stack--sticky`, cada `.panel` é sticky com 100svh. `Home.jsx` mede quanto o painel
-  seguinte já cobriu o atual e passa como `--cover`: o coberto recua (scale até .94) e
-  escurece (`.panel__shade`). Fora disso, cartões normais um abaixo do outro.
-- Mídia do painel: janela de navegador com o host real do link; projetos com galeria
-  de celular (RFID) mostram três telas em moldura de aparelho.
+- Rodam ao vivo com `@remotion/player` (nada de MP4 exportado): troca PT/EN pelo
+  `inputProps`. 1920×1080, 30 fps. Cenas em `src/remotion/scenes.jsx`:
+  `ProjectScene` (cor do projeto, título em tipografia cinética, resumo, número que conta,
+  print subindo numa janela de navegador ou três celulares) é reaproveitada no
+  `Showreel` (abertura + 6 projetos + fecho, ~24 s), no `ProjectClip` (prévia) e no `CaseIntro`.
+- Páginas não importam `scenes.jsx`: passam `kind` (`showreel`/`clip`/`case`) para
+  `<Reel>`, e o `ReelPlayer` resolve composição e duração. Assim o Remotion fica num
+  chunk lazy (~124 KB gzip) e o texto aparece antes.
+- `ReelPlayer`: toca só com 25% visível (IntersectionObserver), pausa fora; movimento
+  reduzido mostra `<Thumbnail>` parado; o showreel tem botão de pausar (WCAG 2.2.2);
+  `restartKey` reinicia o clipe quando o projeto em foco muda.
+- Licença Remotion: gratuita para pessoa física (é o caso); `acknowledgeRemotionLicense`
+  só cala o aviso do console. Se virar produto de empresa com 4+ pessoas, precisa licença.
+- Lista: desktop (≥900px) tem a tela fixa (`.work-preview`, sticky) com o clipe do item em
+  hover/foco; no celular cada linha leva o próprio clipe.
 
 ### Movimento
 
 Um momento autoral só, ligado ao conceito (guia da skill impeccable):
 
-- **Pilha de projetos** (acima): o momento da rolagem.
+- **Motion graphics** (acima): o momento autoral do site.
 - **Título compartilhado ao abrir um case** (View Transitions, `useTransitionNavigate(to, source)`
-  em `hooks.js`): o título clicado (painel, índice do hero, "próximo projeto") recebe
-  `case-title` e viaja até o h1 do case. Painel e próximo projeto também passam uma
-  camada só de cor (`.panel__bg`, `.next-project__bg`) que cresce até `.case-hero__bg`
-  (`case-surface`). O texto do topo do case vira a camada `case-content`, que sobe por
+  em `hooks.js`): o título clicado (lista de projetos, "próximo projeto") recebe
+  `case-title` e viaja até o h1 do case. O próximo projeto também passa uma camada só
+  de cor (`.next-project__bg`) que cresce até `.case-hero__bg` (`case-surface`). O texto do topo do case vira a camada `case-content`, que sobe por
   cima da cor no fim.
   - Nomes são postos só durante a transição e limpos em `finished` (atributo `data-vt`).
     Nome fixo no h1 duplicaria com o "próximo projeto" e a transição abortaria.
@@ -69,7 +82,7 @@ Um momento autoral só, ligado ao conceito (guia da skill impeccable):
   senão o estilo inline fica valendo depois da animação.
 - Listas entram como lista (`data-stagger`, `useStagger`): atraso total limitado.
   Não há reveal genérico em seção; o conteúdo é visível sem JS.
-- Hover: o elemento fica parado e um filho se move (índice, mídia do painel, próximo projeto).
+- Hover: o elemento fica parado e um filho se move (título da lista, próximo projeto).
 
 ### SplitWords
 
@@ -82,10 +95,10 @@ Tokens no `:root` de `main.css`. Não introduza valores literais de cor, tamanho
 de fonte ou espaçamento.
 
 - Cor por projeto: `--clay-mint/sky/butter/coral/lilac/pink` (`color` em projects.js → `--tone`).
-- Botão sobre cor de projeto é `--ink`: amarelo some no painel/case amarelo.
+- Botão sobre cor de projeto é `--ink`: amarelo some no case amarelo.
 - Texto: `--ink` cheio em qualquer superfície. `--ink-soft` (.72) só sobre cream e
-  paper (5.4:1 e 5.7:1). Sobre coral, lilac, pink e sky ele reprova AA: dentro dos
-  painéis e do topo dos cases todo texto vai em `--ink`.
+  paper (5.4:1 e 5.7:1). Sobre coral, lilac, pink e sky ele reprova AA: no topo dos
+  cases e dentro dos vídeos todo texto vai em `--ink`.
 - Sobre `--ink` (contato, footer) o texto claro vai com alpha ≥ .72.
 - Foco: anel duplo (outline ink + halo paper). Em `.contact` e `footer` inverte.
 - Sombras: `--shadow-1/2/3`, suaves e com deslocamento. Nada de sombra dura

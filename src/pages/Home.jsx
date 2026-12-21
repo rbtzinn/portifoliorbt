@@ -7,10 +7,10 @@ import { LINKS, experience, stack } from '../data/profile.js'
 import { SplitWords } from '../components/Chrome.jsx'
 import Icon from '../components/Icon.jsx'
 import { scrollToTarget, useMediaQuery, useReducedMotion, useStagger, useTransitionNavigate } from '../hooks.js'
+import Reel from '../components/Reel.jsx'
 
 function Hero() {
   const { lang, t } = useLang()
-  const go = useTransitionNavigate()
   const reduce = useReducedMotion()
   const ref = useRef(null)
 
@@ -25,6 +25,7 @@ function Hero() {
 
   return (
     <section className="hero" ref={ref} aria-labelledby="hero-title">
+      <div className="hero-text">
       <div className="hero-main">
         <h1 id="hero-title" className="hero-title">
           <SplitWords text={t.heroTitleA} className="hero-title__a" />
@@ -32,27 +33,6 @@ function Hero() {
         </h1>
         <p className="hero-statement hero-fade">{t.heroStatement}</p>
       </div>
-      <nav className="hero-index hero-fade" aria-label={t.navWork}>
-        <ol>
-          {projects.map((project) => (
-            <li key={project.slug}>
-              <Link
-                to={`/projetos/${project.slug}`}
-                className={`hero-index__link panel--${project.color}`}
-                onClick={(e) => {
-                  e.preventDefault()
-                  go(`/projetos/${project.slug}`, { title: e.currentTarget.querySelector('.hero-index__title') })
-                }}
-              >
-                <span className="hero-index__dot" aria-hidden="true" />
-                <span className="hero-index__title">{project.title}</span>
-                <span className="hero-index__kind">{project[lang].kind.split(' · ')[0]}</span>
-                <span className="hero-index__year num">{project.year}</span>
-              </Link>
-            </li>
-          ))}
-        </ol>
-      </nav>
       <dl className="hero-meta hero-fade">
         <div>
           <dt>{t.heroNowLabel}</dt>
@@ -78,138 +58,80 @@ function Hero() {
         <Icon name="down" size={18} />
         {t.heroScroll}
       </a>
+      </div>
+      <Reel
+        className="hero-reel hero-fade"
+        kind="showreel"
+        inputProps={{ projects, lang, strings: t }}
+        pausable
+        label={t.reelLabel}
+      />
     </section>
   )
 }
 
-const hostOf = (url) => {
-  try {
-    return new URL(url).host.replace(/^www\./, '')
-  } catch {
-    return ''
-  }
-}
-
-function PanelMedia({ project, lang }) {
-  if (project.gallery?.device === 'phone') {
-    return (
-      <div className="panel__phones">
-        {project.gallery.images.slice(1, 4).map((src, i) => (
-          <img key={src} src={src} alt={i === 0 ? `${project.title}: ${project.gallery.caption[lang]}` : ''} loading="lazy" />
-        ))}
-      </div>
-    )
-  }
-  return (
-    <div className={`panel__browser${project.shot === 'natural' ? ' panel__browser--natural' : ''}`}>
-      <div className="panel__bar" aria-hidden="true">
-        <span /><span /><span />
-        <em>{hostOf(project.link)}</em>
-      </div>
-      <img src={project.image} alt={`${project.title}: ${project[lang].summary}`} loading="lazy" />
-    </div>
-  )
-}
-
 /*
-  Momento principal: os projetos se empilham. Cada painel fica preso (sticky) e o
-  seguinte desliza por cima; o de baixo recua e escurece um pouco. O quanto um painel
-  está coberto (0 a 1) vai para o CSS como --cover.
+  Lista tipográfica com prévia: títulos grandes à esquerda e uma tela fixa à direita
+  que toca o clipe Remotion do projeto em foco (mouse ou teclado). No celular cada
+  linha leva o próprio clipe, que só toca quando aparece na tela.
 */
-function WorkStack() {
+function WorkIndex() {
   const { lang, t } = useLang()
   const go = useTransitionNavigate()
-  const reduce = useReducedMotion()
-  const roomy = useMediaQuery('(min-width: 900px) and (min-height: 680px)')
-  const stacked = roomy && !reduce
-  const listRef = useRef(null)
-
-  useEffect(() => {
-    const items = Array.from(listRef.current?.children ?? [])
-    if (!stacked) {
-      items.forEach((li) => li.style.removeProperty('--cover'))
-      return undefined
-    }
-    let frame = 0
-    const update = () => {
-      frame = 0
-      const vh = window.innerHeight
-      items.forEach((li, i) => {
-        const next = items[i + 1]
-        if (!next) return
-        const top = next.getBoundingClientRect().top
-        const cover = Math.min(1, Math.max(0, (vh - top) / vh))
-        li.style.setProperty('--cover', cover.toFixed(4))
-      })
-    }
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update)
-    }
-    update()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll)
-    return () => {
-      cancelAnimationFrame(frame)
-      window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
-    }
-  }, [stacked])
+  const wide = useMediaQuery('(min-width: 900px)')
+  const [current, setCurrent] = useState(projects[0].slug)
+  const active = projects.find((p) => p.slug === current) ?? projects[0]
 
   const open = (e, project) => {
     e.preventDefault()
-    const card = e.currentTarget.closest('.panel__card')
-    go(`/projetos/${project.slug}`, {
-      title: card.querySelector('.panel__title'),
-      surface: card.querySelector('.panel__bg'),
-    })
+    go(`/projetos/${project.slug}`, { title: e.currentTarget.querySelector('.work-title') })
   }
 
   return (
     <section className="work" id="projetos" aria-labelledby="work-title">
-      <h2 id="work-title" className="section-title">{t.workTitle}</h2>
-      <ol className={`stack${stacked ? ' stack--sticky' : ''}`} ref={listRef}>
-        {projects.map((project) => {
-          const copy = project[lang]
-          return (
-            <li key={project.slug} className={`panel panel--${project.color}`}>
-              <article className="panel__card" aria-labelledby={`panel-${project.slug}`}>
-                <span className="panel__bg" aria-hidden="true" />
-                <span className="panel__shade" aria-hidden="true" />
-                <div className="panel__text">
-                  <h3 id={`panel-${project.slug}`} className="panel__title">{project.title}</h3>
-                  <p className="panel__summary">{copy.summary}</p>
-                  <dl className="panel__figures">
-                    {project.metrics.slice(0, 2).map((m) => (
-                      <div key={m.value + m.pt}>
-                        <dt className="num">{m.value}</dt>
-                        <dd>{m[lang]}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <p className="panel__meta">
-                    {copy.kind}
-                    <span aria-hidden="true"> · </span>
-                    {project.client}, <span className="num">{project.year}</span>
-                  </p>
-                  <Link className="pill-button panel__cta" to={`/projetos/${project.slug}`} onClick={(e) => open(e, project)}>
-                    {t.openCase} <Icon name="right" size={18} />
-                    <span className="sr-only">: {project.title}</span>
-                  </Link>
-                </div>
-                <Link
-                  className="panel__media"
-                  to={`/projetos/${project.slug}`}
-                  onClick={(e) => open(e, project)}
-                  tabIndex={-1}
-                  aria-hidden="true"
-                >
-                  <PanelMedia project={project} lang={lang} />
-                </Link>
-              </article>
+      <div className="work-head">
+        <h2 id="work-title" className="section-title">{t.workTitle}</h2>
+        {wide && <p className="work-hint">{t.workHint}</p>}
+      </div>
+      <div className="work-layout">
+        <ol className="work-list" data-stagger="">
+          {projects.map((project) => (
+            <li key={project.slug} className={`panel--${project.color}`}>
+              <Link
+                to={`/projetos/${project.slug}`}
+                className="work-row"
+                aria-current={wide && current === project.slug ? 'true' : undefined}
+                onMouseEnter={() => setCurrent(project.slug)}
+                onFocus={() => setCurrent(project.slug)}
+                onClick={(e) => open(e, project)}
+              >
+                <span className="work-dot" aria-hidden="true" />
+                <span className="work-title">{project.title}</span>
+                <span className="work-kind">{project[lang].kind.split(' · ')[0]}</span>
+                <span className="work-year num">{project.year}</span>
+                <span className="sr-only">: {project[lang].summary} {t.openCase}</span>
+              </Link>
+              {!wide && (
+                <Reel
+                  className="work-reel"
+                  kind="clip"
+                  inputProps={{ project, lang }}
+                  label={project.title}
+                />
+              )}
             </li>
-          )
-        })}
-      </ol>
+          ))}
+        </ol>
+        {wide && (
+          <div className="work-preview" aria-hidden="true">
+            <Reel
+              kind="clip"
+              inputProps={{ project: active, lang }}
+              restartKey={active.slug}
+            />
+          </div>
+        )}
+      </div>
     </section>
   )
 }
@@ -315,7 +237,7 @@ export default function Home() {
   return (
     <>
       <Hero />
-      <WorkStack />
+      <WorkIndex />
       <About />
       <Contact />
     </>
