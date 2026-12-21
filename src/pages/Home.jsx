@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useLang } from '../i18n.jsx'
 import { projects } from '../data/projects.js'
-import { LINKS, experience, stack } from '../data/profile.js'
+import { LINKS, experience } from '../data/profile.js'
 import { SplitWords } from '../components/Chrome.jsx'
 import Icon from '../components/Icon.jsx'
 import { scrollToTarget, useMediaQuery, useReducedMotion, useStagger, useTransitionNavigate } from '../hooks.js'
@@ -152,6 +153,276 @@ function WorkIndex() {
   )
 }
 
+/*
+  "Do dado solto à tela", tocado pela rolagem. A seção é alta e o conteúdo fica preso
+  (sticky); uma timeline GSAP com scrub leva os blocos de soltos a tabela e de tabela
+  a gráfico. Tudo em transform/cor, com suavização do scrub: anda liso.
+  Geometria num quadro 1920×1080; posições em %, tamanhos via left/top/width/height.
+  Movimento reduzido: sem prender, estado final, passos em lista.
+*/
+const BLOCKS = 24
+const STAGE_W = 1920
+const STAGE_H = 1080
+const COLUMN_TONES = ['mint', 'sky', 'butter', 'coral']
+const seeded = (i, k) => {
+  const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453
+  return x - Math.floor(x)
+}
+const box = ({ x, y, w, h }) => ({
+  left: `${((x - w / 2) / STAGE_W) * 100}%`,
+  top: `${((y - h / 2) / STAGE_H) * 100}%`,
+  width: `${(w / STAGE_W) * 100}%`,
+  height: `${(h / STAGE_H) * 100}%`,
+})
+const LAYOUT = Array.from({ length: BLOCKS }, (_, i) => {
+  const col = i % 4
+  const row = Math.floor(i / 4)
+  const barH = 120 + ((i * 37) % 100) * 2.8 + i * 8
+  return {
+    tone: COLUMN_TONES[col],
+    loose: { ...box({ x: 200 + seeded(i, 1) * 1520, y: 150 + seeded(i, 2) * 780, w: 150 + seeded(i, 3) * 220, h: 46 }), rotation: (seeded(i, 4) - 0.5) * 44 },
+    table: { ...box({ x: 440 + col * 350, y: 250 + row * 112, w: 310, h: 66 }), rotation: 0 },
+    chart: { ...box({ x: 330 + i * 52.5, y: 868 - barH / 2, w: 36, h: barH }), rotation: 0 },
+  }
+})
+
+function Process() {
+  const { t } = useLang()
+  const reduce = useReducedMotion()
+  const trackRef = useRef(null)
+  const stageRef = useRef(null)
+  const [step, setStep] = useState(0)
+
+  useEffect(() => {
+    if (reduce) return undefined
+    const ctx = gsap.context(() => {
+      const blocks = gsap.utils.toArray('.process-block')
+      const tone = (i) => getComputedStyle(blocks[i]).getPropertyValue('--tone').trim()
+      blocks.forEach((el, i) => gsap.set(el, { ...LAYOUT[i].loose, backgroundColor: '#d8c9b3' }))
+      gsap.set('.process-window', { opacity: 0, y: 30, scale: 0.96 })
+
+      const tl = gsap.timeline({
+        defaults: { ease: 'power2.inOut' },
+        scrollTrigger: {
+          trigger: trackRef.current,
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: 1,
+          onUpdate: (self) => setStep(self.progress < 0.3 ? 0 : self.progress < 0.6 ? 1 : 2),
+        },
+      })
+      // blocos soltos flutuam um pouco enquanto ainda estão soltos
+      tl.to(blocks, { y: (i) => `${(seeded(i, 5) - 0.5) * 60}%`, duration: 0.4, ease: 'sine.inOut' })
+      tl.to(blocks, {
+        left: (i) => LAYOUT[i].table.left,
+        top: (i) => LAYOUT[i].table.top,
+        width: (i) => LAYOUT[i].table.width,
+        height: (i) => LAYOUT[i].table.height,
+        rotation: 0,
+        y: 0,
+        backgroundColor: (i) => tone(i),
+        duration: 1,
+        stagger: { each: 0.025, from: 'random' },
+      })
+      tl.to({}, { duration: 0.35 })
+      tl.to('.process-window', { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: 'power3.out' })
+      tl.to(
+        blocks,
+        {
+          left: (i) => LAYOUT[i].chart.left,
+          top: (i) => LAYOUT[i].chart.top,
+          width: (i) => LAYOUT[i].chart.width,
+          height: (i) => LAYOUT[i].chart.height,
+          duration: 1,
+          stagger: 0.02,
+        },
+        '<0.1',
+      )
+      tl.to({}, { duration: 0.35 })
+    }, stageRef)
+    return () => ctx.revert()
+  }, [reduce])
+
+  return (
+    <section className={`process${reduce ? ' process--static' : ''}`} aria-labelledby="process-title">
+      <div className="process-track" ref={trackRef}>
+        <div className="process-sticky">
+          <div className="process-text">
+            <h2 id="process-title" className="process-title">{t.processTitle}</h2>
+            <ol className="process-steps">
+              {t.processSteps.map((item, i) => (
+                <li key={item.title} className="process-step" aria-current={!reduce && i === step ? 'step' : undefined}>
+                  <h3>{item.title}</h3>
+                  <p>{item.text}</p>
+                </li>
+              ))}
+            </ol>
+            <div className="process-bars" aria-hidden="true">
+              {t.processSteps.map((item, i) => (
+                <span key={item.title} data-on={i <= step ? '' : undefined} />
+              ))}
+            </div>
+          </div>
+          <div className="process-stage" ref={stageRef} aria-hidden="true">
+            <div className="process-window" style={reduce ? { opacity: 1 } : undefined}>
+              <div className="process-window__bar">
+                <i className="panel--coral" />
+                <i className="panel--butter" />
+                <i className="panel--mint" />
+                <b />
+              </div>
+              <span className="process-window__base" />
+            </div>
+            {LAYOUT.map((item, i) => (
+              <span
+                key={i}
+                className={`process-block panel--${item.tone}`}
+                style={reduce ? { ...item.chart, backgroundColor: 'var(--tone)' } : item.loose}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/*
+  Faixa com as ferramentas. Não anda sozinha: as duas linhas deslizam em sentidos
+  opostos conforme a rolagem. Decorativa (a lista real está em "Ferramentas").
+*/
+const MARQUEE = [
+  ['React', 'TypeScript', 'Next.js', 'Node.js', 'Remotion', 'GSAP', 'SQL', 'Firebase'],
+  ['Flutter', 'Kotlin', 'Docker', 'GitHub Actions', 'Vercel', 'Tailwind', 'Express', 'Google Sheets API'],
+]
+const DOTS = ['mint', 'sky', 'butter', 'coral', 'lilac', 'pink']
+
+function StackMarquee() {
+  const ref = useRef(null)
+  const reduce = useReducedMotion()
+
+  useEffect(() => {
+    if (reduce) return undefined
+    const ctx = gsap.context(() => {
+      const opts = { ease: 'none', scrollTrigger: { trigger: ref.current, start: 'top bottom', end: 'bottom top', scrub: 0.6 } }
+      gsap.fromTo('.marquee-row:nth-child(1) .marquee-inner', { xPercent: 0 }, { xPercent: -30, ...opts })
+      gsap.fromTo('.marquee-row:nth-child(2) .marquee-inner', { xPercent: -30 }, { xPercent: 0, ...opts })
+    }, ref)
+    return () => ctx.revert()
+  }, [reduce])
+
+  return (
+    <div className="marquee" ref={ref} aria-hidden="true">
+      {MARQUEE.map((row, r) => (
+        <div className="marquee-row" key={r}>
+          <div className="marquee-inner">
+            {[...row, ...row, ...row].map((item, i) => (
+              <Fragment key={`${item}-${i}`}>
+                <span className="marquee-item">{item}</span>
+                <span className={`marquee-dot panel--${DOTS[(i + r * 3) % DOTS.length]}`} />
+              </Fragment>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/*
+  Texto que acende com a rolagem: cada palavra vai de apagada a cheia conforme passa.
+  O texto é real (leitor de tela lê normal); sem JS ou com movimento reduzido fica cheio.
+*/
+function RevealText({ text }) {
+  const ref = useRef(null)
+  const reduce = useReducedMotion()
+
+  useEffect(() => {
+    if (reduce) return undefined
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '.rv',
+        { opacity: 0.18 },
+        {
+          opacity: 1,
+          ease: 'none',
+          stagger: 0.1,
+          scrollTrigger: { trigger: ref.current, start: 'top 85%', end: 'bottom 50%', scrub: true },
+        },
+      )
+    }, ref)
+    return () => ctx.revert()
+  }, [reduce, text])
+
+  return (
+    <p ref={ref}>
+      {text.split(' ').map((word, i, all) => (
+        <Fragment key={`${word}-${i}`}>
+          <span className="rv">{word}</span>
+          {i < all.length - 1 ? ' ' : null}
+        </Fragment>
+      ))}
+    </p>
+  )
+}
+
+/*
+  Trajetória como linha do tempo: o trilho se desenha com a rolagem e cada cargo
+  acende quando a linha chega nele. Sem JS ou com movimento reduzido: tudo aceso.
+*/
+function Journey() {
+  const { lang, t } = useLang()
+  const reduce = useReducedMotion()
+  const ref = useRef(null)
+
+  useEffect(() => {
+    if (reduce) return undefined
+    const ctx = gsap.context(() => {
+      ref.current.classList.add('journey--live')
+      gsap.fromTo(
+        '.journey__fill',
+        { scaleY: 0 },
+        { scaleY: 1, ease: 'none', scrollTrigger: { trigger: '.journey__list', start: 'top 62%', end: 'bottom 62%', scrub: 0.6 } },
+      )
+      gsap.utils.toArray('.journey__item').forEach((li) => {
+        ScrollTrigger.create({
+          trigger: li,
+          start: 'top 62%',
+          onEnter: () => li.classList.add('is-lit'),
+          onLeaveBack: () => li.classList.remove('is-lit'),
+        })
+      })
+    }, ref)
+    return () => {
+      ctx.revert()
+      ref.current?.classList.remove('journey--live')
+    }
+  }, [reduce, lang])
+
+  return (
+    <div className="journey" ref={ref}>
+      <h3 className="journey__title">{t.experienceKicker}</h3>
+      <div className="journey__track">
+        <span className="journey__rail" aria-hidden="true">
+          <span className="journey__fill" />
+        </span>
+        <ol className="journey__list">
+          {experience.map((item) => (
+            <li key={item.company + item.period.pt} className="journey__item">
+              <span className="journey__period num">{item.period[lang]}</span>
+              <div className="journey__body">
+                <h4>{item.role[lang]}</h4>
+                <p className="journey__company">{item.company}</p>
+                <p className="journey__text">{item.text[lang]}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  )
+}
+
 function About() {
   const { lang, t } = useLang()
   return (
@@ -160,7 +431,7 @@ function About() {
       <div className="about-intro">
         <div className="about-body">
           {t.aboutBody.map((p) => (
-            <p key={p.slice(0, 20)}>{p}</p>
+            <RevealText key={p.slice(0, 20)} text={p} />
           ))}
         </div>
         <dl className="facts-card">
@@ -173,32 +444,7 @@ function About() {
         </dl>
       </div>
 
-      <div className="about-grid">
-        <div>
-          <h3 className="subhead">{t.experienceKicker}</h3>
-          <ol className="timeline" data-stagger="">
-            {experience.map((item) => (
-              <li key={item.company + item.period.pt}>
-                <span className="timeline-period num">{item.period[lang]}</span>
-                <h4>{item.role[lang]}</h4>
-                <p className="timeline-company">{item.company}</p>
-                <p>{item.text[lang]}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-        <div>
-          <h3 className="subhead">{t.stackKicker}</h3>
-          <dl className="stack-list">
-            {stack.map((group) => (
-              <div key={group.label.pt}>
-                <dt>{group.label[lang]}</dt>
-                <dd>{group.items}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </div>
+      <Journey />
     </section>
   )
 }
@@ -254,6 +500,8 @@ export default function Home() {
     <>
       <Hero />
       <WorkIndex />
+      <Process />
+      <StackMarquee />
       <About />
       <Contact />
     </>

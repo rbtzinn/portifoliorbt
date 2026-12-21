@@ -1,6 +1,6 @@
 import { Route, Routes } from 'react-router-dom'
 import { useLang } from './i18n.jsx'
-import { useReducedMotion, useSmoothScroll } from './hooks.js'
+import { useMagnetic, useMediaQuery, useReducedMotion, useSmoothScroll } from './hooks.js'
 import { Footer, Header } from './components/Chrome.jsx'
 import Home from './pages/Home.jsx'
 import CaseStudy from './pages/CaseStudy.jsx'
@@ -10,7 +10,9 @@ import './styles/main.css'
 export default function App() {
   const { t } = useLang()
   const reduce = useReducedMotion()
+  const mouse = useMediaQuery('(hover: hover) and (pointer: fine)')
   useSmoothScroll(!reduce)
+  useMagnetic(mouse && !reduce)
 
   return (
     <>

@@ -228,3 +228,4 @@ export function CaseIntro({ project, lang = 'pt' }) {
   return <ProjectScene project={project} lang={lang} hold={CASE_LENGTH} wipe />
 }
 export const CASE_LENGTH = 100
+

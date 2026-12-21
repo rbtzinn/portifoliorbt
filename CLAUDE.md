@@ -88,6 +88,31 @@ Um momento autoral só, ligado ao conceito (guia da skill impeccable):
   Não há reveal genérico em seção; o conteúdo é visível sem JS.
 - Hover: o elemento fica parado e um filho se move (título da lista, próximo projeto).
 
+### Navbar em pílula (`Header` em Chrome.jsx)
+
+- `data-mode`: `full` (topo, barra inteira), `compact` (rolou >80px: RM + Currículo),
+  `open` (hover com mouse ou foco de teclado visível). Sem botão de menu (pedido do dono):
+  no toque, o primeiro toque na pílula fechada abre em vez de navegar (`tapToOpen`).
+- Botões magnéticos não valem dentro do header: o `overflow: hidden` cortaria o botão.
+- Largura não anima para `auto`: o Header mede `--w-compact` e `--w-open` em px (PAD/GAP
+  no JS precisam bater com o CSS do `.site-header`). Mudou padding ou gap? Ajuste os dois.
+- ≤760px: `.header-tools` vira `display: contents`, menus e idioma descem para a 2ª linha.
+  ≤360px o PT/EN sai do header; ele também fica no rodapé.
+
+### Outras animações da home
+
+- **Processo** ("Do dado solto à tela"): seção alta com conteúdo sticky; timeline GSAP com
+  `scrub: 1` move 24 blocos (soltos, tabela, gráfico). Primeiro foi feito com Remotion +
+  `seekTo` por rolagem e ficou travado: não volte para isso. Movimento reduzido: sem
+  sticky, estado final, passos em lista.
+- **Trajetória** (`Journey`): linha do tempo; o trilho se desenha com a rolagem e cada cargo
+  acende ao passar de 62% da tela. A coluna de ferramentas saiu (a faixa já mostra a stack).
+- **Faixa de ferramentas** (`StackMarquee`): só anda com a rolagem (scrub), nunca sozinha,
+  então não precisa de botão de pausa. `aria-hidden`: a lista real está em "Ferramentas".
+- **Texto do Sobre** (`RevealText`): palavras vão de .18 a 1 de opacidade com a rolagem.
+- **Botões magnéticos** (`useMagnetic`): só com mouse e sem movimento reduzido. O `:active`
+  dos botões usa `scale`, não `transform`, porque o GSAP escreve o `transform` inline.
+
 ### SplitWords
 
 O espaço entre palavras fica **fora** do `.word` (inline-block com overflow hidden

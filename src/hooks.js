@@ -143,3 +143,39 @@ export function useStagger(deps = []) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reduce, ...deps])
 }
+
+/*
+  Botões magnéticos: com mouse, o botão sob o cursor é puxado um pouco na direção dele
+  e volta com uma mola ao sair. Delegação no documento, então vale para botões que
+  aparecem depois (troca de rota, idioma). Sem efeito com toque ou movimento reduzido.
+*/
+// Fora do header: ele tem overflow hidden e o botão puxado vazaria pela borda.
+const MAGNETIC = '.pill-button, .reel__toggle'
+export function useMagnetic(enabled) {
+  useEffect(() => {
+    if (!enabled) return undefined
+    let current = null
+    const release = (el) => gsap.to(el, { x: 0, y: 0, duration: 0.8, ease: 'elastic.out(1, 0.45)' })
+    const move = (e) => {
+      if (e.pointerType !== 'mouse') return
+      const el = e.target.closest?.(MAGNETIC) ?? null
+      if (current && current !== el) release(current)
+      current = el
+      if (!el) return
+      const r = el.getBoundingClientRect()
+      const dx = e.clientX - (r.left + r.width / 2)
+      const dy = e.clientY - (r.top + r.height / 2)
+      gsap.to(el, { x: dx * 0.28, y: dy * 0.38, duration: 0.45, ease: 'power3.out' })
+    }
+    const leave = () => {
+      if (current) release(current)
+      current = null
+    }
+    document.addEventListener('pointermove', move)
+    document.documentElement.addEventListener('pointerleave', leave)
+    return () => {
+      document.removeEventListener('pointermove', move)
+      document.documentElement.removeEventListener('pointerleave', leave)
+    }
+  }, [enabled])
+}

@@ -4,6 +4,8 @@ const paths = {
   left: 'M19 12H5M11 6l-6 6 6 6',
   out: 'M7 17L17 7M9 7h8v8',
   down: 'M12 5v14M6 13l6 6 6-6',
+  menu: 'M4 9h16M4 15h16',
+  close: 'M6 6l12 12M18 6L6 18',
 }
 
 export default function Icon({ name, size = 18, className }) {
