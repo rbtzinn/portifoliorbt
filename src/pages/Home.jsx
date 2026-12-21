@@ -5,202 +5,179 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useLang } from '../i18n.jsx'
 import { projects } from '../data/projects.js'
 import { LINKS, experience } from '../data/profile.js'
-import { SplitWords } from '../components/Chrome.jsx'
 import Icon from '../components/Icon.jsx'
-import { scrollToTarget, useMediaQuery, useReducedMotion, useStagger, useTransitionNavigate } from '../hooks.js'
+import NameStage from '../components/NameStage.jsx'
 import Reel from '../components/Reel.jsx'
+import { scrollToTarget, useMediaQuery, useReducedMotion, useTransitionNavigate } from '../hooks.js'
 
 function Hero() {
-  const { lang, t } = useLang()
-  const reduce = useReducedMotion()
-  const ref = useRef(null)
-
-  useEffect(() => {
-    if (reduce) return undefined
-    const ctx = gsap.context(() => {
-      gsap.from('.hero-title .word > span', { yPercent: 110, duration: 1.1, ease: 'expo.out', stagger: 0.08, delay: 0.1 })
-      gsap.from('.hero-fade', { opacity: 0, y: 18, duration: 0.9, ease: 'expo.out', stagger: 0.09, delay: 0.4, clearProps: 'opacity,transform' })
-    }, ref)
-    return () => ctx.revert()
-  }, [reduce])
-
+  const { t } = useLang()
   return (
-    <section className="hero" ref={ref} aria-labelledby="hero-title">
-      <div className="hero-text">
-      <div className="hero-main">
-        <h1 id="hero-title" className="hero-title">
-          <SplitWords text={t.heroTitleA} className="hero-title__a" />
-          <SplitWords text={t.heroTitleB} className="hero-title__b" />
-        </h1>
-        <p className="hero-statement hero-fade">{t.heroStatement}</p>
+    <section className="hero" aria-labelledby="hero-title">
+      <NameStage />
+      <div className="hero-foot">
+        <p className="hero-statement">{t.heroStatement}</p>
+        <dl className="hero-meta">
+          <div>
+            <dt>{t.heroNowLabel}</dt>
+            <dd>{t.heroNow}</dd>
+          </div>
+          <div>
+            <dt>{t.heroOpenLabel}</dt>
+            <dd>{t.heroOpen}</dd>
+          </div>
+        </dl>
       </div>
-      <dl className="hero-meta hero-fade">
-        <div>
-          <dt>{t.heroNowLabel}</dt>
-          <dd>{t.heroNow}</dd>
-        </div>
-        <div>
-          <dt>{t.heroOpenLabel}</dt>
-          <dd><span className="status-dot" aria-hidden="true" />{t.heroOpen}</dd>
-        </div>
-        <div>
-          <dt>{t.facts[1].k}</dt>
-          <dd>{t.facts[1].v}</dd>
-        </div>
-      </dl>
-      <a
-        className="hero-scroll hero-fade"
-        href="#projetos"
-        onClick={(e) => {
-          e.preventDefault()
-          scrollToTarget('#projetos')
-        }}
-      >
-        <Icon name="down" size={18} />
-        {t.heroScroll}
-      </a>
-      </div>
-      <Reel
-        className="hero-reel hero-fade"
-        kind="showreel"
-        inputProps={{ projects, lang, strings: t }}
-        pausable
-        label={t.reelLabel}
-      />
     </section>
   )
 }
 
+const firstPart = (kind) => kind.split(' · ')[0]
+
 /*
-  Lista tipográfica com prévia: títulos grandes à esquerda e uma tela fixa à direita
-  que toca o clipe Remotion do projeto em foco (mouse ou teclado). No celular cada
-  linha leva o próprio clipe, que só toca quando aparece na tela.
+  Seis faixas de cor, uma por projeto; uma fica aberta e as outras cedem espaço.
+  Com mouse e largura: colunas que abrem na largura (hover ou foco), a coluna inteira é o link.
+  Toque ou tela estreita: faixas empilhadas que abrem na altura com um botão.
 */
-function WorkIndex() {
+function Work() {
   const { lang, t } = useLang()
   const go = useTransitionNavigate()
-  // Tela fixa com prévia só onde existe mouse e espaço; tablet e celular usam cartões.
-  const preview = useMediaQuery('(min-width: 1100px) and (hover: hover) and (pointer: fine)')
+  const wide = useMediaQuery('(min-width: 1000px) and (hover: hover) and (pointer: fine)')
   const [current, setCurrent] = useState(projects[0].slug)
-  const active = projects.find((p) => p.slug === current) ?? projects[0]
 
   const open = (e, project) => {
     e.preventDefault()
-    go(`/projetos/${project.slug}`, { title: e.currentTarget.querySelector('.work-title, .work-card__title') })
-  }
-
-  if (!preview) {
-    return (
-      <section className="work" id="projetos" aria-labelledby="work-title">
-        <div className="work-head">
-          <h2 id="work-title" className="section-title">{t.workTitle}</h2>
-        </div>
-        <ul className="work-cards" data-stagger="">
-          {projects.map((project) => (
-            <li key={project.slug} className={`work-card panel--${project.color}`}>
-              <Link to={`/projetos/${project.slug}`} className="work-card__link" onClick={(e) => open(e, project)}>
-                <Reel kind="clip" inputProps={{ project, lang }} label={project.title} className="work-card__reel" />
-                <span className="work-card__body">
-                  <span className="work-card__title">{project.title}</span>
-                  <span className="work-card__meta">
-                    {project[lang].kind} · <span className="num">{project.year}</span>
-                  </span>
-                  <span className="work-card__summary">{project[lang].summary}</span>
-                  <span className="work-card__cta">
-                    {t.openCase} <Icon name="right" size={18} />
-                  </span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-    )
+    const item = e.currentTarget.closest('.work-item')
+    go(`/projetos/${project.slug}`, { title: item.querySelector('.work-title'), surface: item.querySelector('.work-bg') })
   }
 
   return (
     <section className="work" id="projetos" aria-labelledby="work-title">
-      <div className="work-head">
-        <h2 id="work-title" className="section-title">{t.workTitle}</h2>
-        <p className="work-hint">{t.workHint}</p>
-      </div>
-      <div className="work-layout">
-        <ol className="work-list" data-stagger="">
-          {projects.map((project) => (
-            <li key={project.slug} className={`panel--${project.color}`}>
-              <Link
-                to={`/projetos/${project.slug}`}
-                className="work-row"
-                aria-current={current === project.slug ? 'true' : undefined}
-                onMouseEnter={() => setCurrent(project.slug)}
-                onFocus={() => setCurrent(project.slug)}
-                onClick={(e) => open(e, project)}
-              >
-                <span className="work-dot" aria-hidden="true" />
-                <span className="work-title">{project.title}</span>
-                <span className="work-kind">{project[lang].kind.split(' · ')[0]}</span>
-                <span className="work-year num">{project.year}</span>
-                <span className="sr-only">: {project[lang].summary} {t.openCase}</span>
-              </Link>
+      <h2 id="work-title" className="section-title">{t.workTitle}</h2>
+      <ol className={wide ? 'work-cols' : 'work-rows'}>
+        {projects.map((project) => {
+          const on = current === project.slug
+          const copy = project[lang]
+          const metric = project.metrics[0]
+          const inner = (
+            <>
+              <Reel key={on ? 'on' : 'off'} project={project} />
+              <span className="work-info">
+                <span className="work-summary">{copy.summary}</span>
+                <span className="work-metric"><b>{metric.value}</b> {metric[lang]}</span>
+              </span>
+            </>
+          )
+          return (
+            <li key={project.slug} className={`work-item tone--${project.color}`} data-on={on ? '' : undefined}>
+              <span className="work-bg" aria-hidden="true" />
+              {wide ? (
+                <Link
+                  to={`/projetos/${project.slug}`}
+                  className="work-link"
+                  onMouseEnter={() => setCurrent(project.slug)}
+                  onFocus={() => setCurrent(project.slug)}
+                  onClick={(e) => open(e, project)}
+                >
+                  <span className="work-spine" aria-hidden="true">{project.title}</span>
+                  <span className="work-open">
+                    <span className="work-title">{project.title}</span>
+                    {inner}
+                    <span className="work-cta">{t.openCase}</span>
+                  </span>
+                </Link>
+              ) : (
+                <>
+                  <h3>
+                    <button type="button" aria-expanded={on} aria-controls={`work-${project.slug}`} onClick={() => setCurrent(on ? null : project.slug)}>
+                      <span className="work-title">{project.title}</span>
+                      <span className="work-kind">{firstPart(copy.kind)}</span>
+                    </button>
+                  </h3>
+                  <div
+                    className="work-fold"
+                    id={`work-${project.slug}`}
+                    inert={on ? undefined : ''}
+                    // a altura da página mudou: as animações de rolagem abaixo se remedem
+                    onTransitionEnd={(e) => e.target === e.currentTarget && ScrollTrigger.refresh()}
+                  >
+                    <div>
+                      {inner}
+                      <Link to={`/projetos/${project.slug}`} className="pill-button" onClick={(e) => open(e, project)}>
+                        {t.openCase}<span className="sr-only">: {project.title}</span>
+                      </Link>
+                    </div>
+                  </div>
+                </>
+              )}
             </li>
-          ))}
-        </ol>
-        <div className="work-preview" aria-hidden="true">
-          <Reel kind="clip" inputProps={{ project: active, lang }} restartKey={active.slug} />
-        </div>
-      </div>
+          )
+        })}
+      </ol>
     </section>
   )
 }
 
 /*
   "Do dado solto à tela", tocado pela rolagem. A seção é alta e o conteúdo fica preso
-  (sticky); uma timeline GSAP com scrub leva os blocos de soltos a tabela e de tabela
-  a gráfico. Tudo em transform/cor, com suavização do scrub: anda liso.
-  Geometria num quadro 1920×1080; posições em %, tamanhos via left/top/width/height.
-  Movimento reduzido: sem prender, estado final, passos em lista.
+  (sticky); uma timeline GSAP com scrub leva os blocos de soltos (espalhados pela tela
+  toda) a tabela, e de tabela a gráfico dentro de uma janela.
+  Geometria em fração do palco (0 a 1). Movimento reduzido: estado final, sem prender.
 */
 const BLOCKS = 24
-const STAGE_W = 1920
-const STAGE_H = 1080
 const COLUMN_TONES = ['mint', 'sky', 'butter', 'coral']
 const seeded = (i, k) => {
   const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453
   return x - Math.floor(x)
 }
-const box = ({ x, y, w, h }) => ({
-  left: `${((x - w / 2) / STAGE_W) * 100}%`,
-  top: `${((y - h / 2) / STAGE_H) * 100}%`,
-  width: `${(w / STAGE_W) * 100}%`,
-  height: `${(h / STAGE_H) * 100}%`,
-})
-const LAYOUT = Array.from({ length: BLOCKS }, (_, i) => {
-  const col = i % 4
-  const row = Math.floor(i / 4)
-  const barH = 120 + ((i * 37) % 100) * 2.8 + i * 8
-  return {
-    tone: COLUMN_TONES[col],
-    loose: { ...box({ x: 200 + seeded(i, 1) * 1520, y: 150 + seeded(i, 2) * 780, w: 150 + seeded(i, 3) * 220, h: 46 }), rotation: (seeded(i, 4) - 0.5) * 44 },
-    table: { ...box({ x: 440 + col * 350, y: 250 + row * 112, w: 310, h: 66 }), rotation: 0 },
-    chart: { ...box({ x: 330 + i * 52.5, y: 868 - barH / 2, w: 36, h: barH }), rotation: 0 },
-  }
-})
+const pct = (v) => `${(v * 100).toFixed(3)}%`
+const box = (x, y, w, h) => ({ left: pct(x), top: pct(y), width: pct(w), height: pct(h) })
+// moldura da janela no palco: precisa bater com .process-window no CSS
+const layoutFor = (narrow) => {
+  const win = narrow ? { x: 0.05, w: 0.9 } : { x: 0.2, w: 0.6 }
+  return Array.from({ length: BLOCKS }, (_, i) => {
+    const col = i % 4
+    const row = Math.floor(i / 4)
+    const cw = (win.w * 0.9) / 4
+    const barH = 0.16 + ((i * 37) % 100) * 0.0032 + i * 0.0095
+    const slot = (win.w * 0.9) / BLOCKS
+    // espalhados numa grade folgada com desvio, para cobrir a tela sem amontoar
+    const gx = (i % 6) / 6 + 0.02 + seeded(i, 1) * 0.06
+    const gy = Math.floor(i / 6) / 4 + 0.02 + seeded(i, 2) * 0.12
+    return {
+      tone: COLUMN_TONES[col],
+      loose: { ...box(gx, gy, 0.06 + seeded(i, 3) * 0.07, 0.075), rotation: (seeded(i, 4) - 0.5) * 60 },
+      table: box(win.x + win.w * 0.05 + col * cw, 0.2 + row * 0.12, cw * 0.95, 0.095),
+      chart: box(win.x + win.w * 0.05 + i * slot, 0.9 - barH, slot * 0.72, barH),
+    }
+  })
+}
 
 function Process() {
   const { t } = useLang()
   const reduce = useReducedMotion()
+  const narrow = useMediaQuery('(max-width: 899px)')
   const trackRef = useRef(null)
   const stageRef = useRef(null)
   const [step, setStep] = useState(0)
+  const layout = layoutFor(narrow)
 
   useEffect(() => {
     if (reduce) return undefined
+    const plan = layoutFor(narrow)
     const ctx = gsap.context(() => {
       const blocks = gsap.utils.toArray('.process-block')
-      const tone = (i) => getComputedStyle(blocks[i]).getPropertyValue('--tone').trim()
-      blocks.forEach((el, i) => gsap.set(el, { ...LAYOUT[i].loose, backgroundColor: '#d8c9b3' }))
-      gsap.set('.process-window', { opacity: 0, y: 30, scale: 0.96 })
+      const tones = blocks.map((el) => getComputedStyle(el).getPropertyValue('--tone').trim())
+      const loose = getComputedStyle(stageRef.current).getPropertyValue('--loose').trim()
+      blocks.forEach((el, i) => gsap.set(el, { ...plan[i].loose, backgroundColor: loose }))
+      gsap.set('.process-window', { opacity: 0, y: 60 })
 
+      const to = (key) => ({
+        left: (i) => plan[i][key].left,
+        top: (i) => plan[i][key].top,
+        width: (i) => plan[i][key].width,
+        height: (i) => plan[i][key].height,
+      })
       const tl = gsap.timeline({
         defaults: { ease: 'power2.inOut' },
         scrollTrigger: {
@@ -211,93 +188,56 @@ function Process() {
           onUpdate: (self) => setStep(self.progress < 0.3 ? 0 : self.progress < 0.6 ? 1 : 2),
         },
       })
-      // blocos soltos flutuam um pouco enquanto ainda estão soltos
-      tl.to(blocks, { y: (i) => `${(seeded(i, 5) - 0.5) * 60}%`, duration: 0.4, ease: 'sine.inOut' })
-      tl.to(blocks, {
-        left: (i) => LAYOUT[i].table.left,
-        top: (i) => LAYOUT[i].table.top,
-        width: (i) => LAYOUT[i].table.width,
-        height: (i) => LAYOUT[i].table.height,
-        rotation: 0,
-        y: 0,
-        backgroundColor: (i) => tone(i),
-        duration: 1,
-        stagger: { each: 0.025, from: 'random' },
-      })
+      tl.to(blocks, { y: (i) => `${(seeded(i, 5) - 0.5) * 90}%`, rotation: (i) => plan[i].loose.rotation * 0.6, duration: 0.4, ease: 'sine.inOut' })
+      tl.to(blocks, { ...to('table'), rotation: 0, y: 0, backgroundColor: (i) => tones[i], duration: 1, stagger: { each: 0.025, from: 'random' } })
       tl.to({}, { duration: 0.35 })
-      tl.to('.process-window', { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: 'power3.out' })
-      tl.to(
-        blocks,
-        {
-          left: (i) => LAYOUT[i].chart.left,
-          top: (i) => LAYOUT[i].chart.top,
-          width: (i) => LAYOUT[i].chart.width,
-          height: (i) => LAYOUT[i].chart.height,
-          duration: 1,
-          stagger: 0.02,
-        },
-        '<0.1',
-      )
+      tl.to('.process-window', { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out' })
+      tl.to(blocks, { ...to('chart'), duration: 1, stagger: 0.02 }, '<0.1')
       tl.to({}, { duration: 0.35 })
     }, stageRef)
     return () => ctx.revert()
-  }, [reduce])
+  }, [reduce, narrow])
 
   return (
-    <section className={`process${reduce ? ' process--static' : ''}`} aria-labelledby="process-title">
-      <div className="process-track" ref={trackRef}>
-        <div className="process-sticky">
-          <div className="process-text">
-            <h2 id="process-title" className="process-title">{t.processTitle}</h2>
-            <ol className="process-steps">
-              {t.processSteps.map((item, i) => (
-                <li key={item.title} className="process-step" aria-current={!reduce && i === step ? 'step' : undefined}>
-                  <h3>{item.title}</h3>
-                  <p>{item.text}</p>
-                </li>
-              ))}
-            </ol>
-            <div className="process-bars" aria-hidden="true">
-              {t.processSteps.map((item, i) => (
-                <span key={item.title} data-on={i <= step ? '' : undefined} />
-              ))}
-            </div>
+    <section className={`process${reduce ? ' process--static' : ''}`} aria-labelledby="process-title" ref={trackRef}>
+      <div className="process-sticky">
+        <h2 id="process-title" className="process-title">{t.processTitle}</h2>
+        <div className="process-stage" ref={stageRef} aria-hidden="true">
+          <div className="process-window" style={reduce ? { opacity: 1 } : undefined}>
+            <span /><span /><span />
           </div>
-          <div className="process-stage" ref={stageRef} aria-hidden="true">
-            <div className="process-window" style={reduce ? { opacity: 1 } : undefined}>
-              <div className="process-window__bar">
-                <i className="panel--coral" />
-                <i className="panel--butter" />
-                <i className="panel--mint" />
-                <b />
-              </div>
-              <span className="process-window__base" />
-            </div>
-            {LAYOUT.map((item, i) => (
-              <span
-                key={i}
-                className={`process-block panel--${item.tone}`}
-                style={reduce ? { ...item.chart, backgroundColor: 'var(--tone)' } : item.loose}
-              />
-            ))}
-          </div>
+          {layout.map((item, i) => (
+            <span
+              key={i}
+              className={`process-block tone--${item.tone}`}
+              style={reduce ? { ...item.chart, backgroundColor: 'var(--tone)' } : undefined}
+            />
+          ))}
         </div>
+        <ol className="process-steps">
+          {t.processSteps.map((item, i) => (
+            <li key={item.title} className="process-step" data-on={reduce || i <= step ? '' : undefined} aria-current={!reduce && i === step ? 'step' : undefined}>
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   )
 }
 
 /*
-  Faixa com as ferramentas. Não anda sozinha: as duas linhas deslizam em sentidos
-  opostos conforme a rolagem. Decorativa (a lista real está em "Ferramentas").
+  Faixa com as ferramentas: uma linha larga e uma estreita, em sentidos opostos.
+  Só anda com a rolagem. A lista vai uma vez para leitor de tela.
 */
 const MARQUEE = [
   ['React', 'TypeScript', 'Next.js', 'Node.js', 'Remotion', 'GSAP', 'SQL', 'Firebase'],
-  ['Flutter', 'Kotlin', 'Docker', 'GitHub Actions', 'Vercel', 'Tailwind', 'Express', 'Google Sheets API'],
+  ['Flutter', 'Kotlin', 'Java', 'Docker', 'GitHub Actions', 'Vercel', 'Tailwind', 'Express', 'Google Sheets API'],
 ]
-const DOTS = ['mint', 'sky', 'butter', 'coral', 'lilac', 'pink']
 
 function StackMarquee() {
+  const { t } = useLang()
   const ref = useRef(null)
   const reduce = useReducedMotion()
 
@@ -305,23 +245,19 @@ function StackMarquee() {
     if (reduce) return undefined
     const ctx = gsap.context(() => {
       const opts = { ease: 'none', scrollTrigger: { trigger: ref.current, start: 'top bottom', end: 'bottom top', scrub: 0.6 } }
-      gsap.fromTo('.marquee-row:nth-child(1) .marquee-inner', { xPercent: 0 }, { xPercent: -30, ...opts })
-      gsap.fromTo('.marquee-row:nth-child(2) .marquee-inner', { xPercent: -30 }, { xPercent: 0, ...opts })
+      gsap.fromTo('.marquee-row:nth-of-type(1) .marquee-inner', { xPercent: 0 }, { xPercent: -30, ...opts })
+      gsap.fromTo('.marquee-row:nth-of-type(2) .marquee-inner', { xPercent: -30 }, { xPercent: 0, ...opts })
     }, ref)
     return () => ctx.revert()
   }, [reduce])
 
   return (
-    <div className="marquee" ref={ref} aria-hidden="true">
+    <div className="marquee" ref={ref}>
+      <p className="sr-only">{t.stackKicker}: {MARQUEE.flat().join(', ')}</p>
       {MARQUEE.map((row, r) => (
-        <div className="marquee-row" key={r}>
+        <div className="marquee-row" key={r} aria-hidden="true">
           <div className="marquee-inner">
-            {[...row, ...row, ...row].map((item, i) => (
-              <Fragment key={`${item}-${i}`}>
-                <span className="marquee-item">{item}</span>
-                <span className={`marquee-dot panel--${DOTS[(i + r * 3) % DOTS.length]}`} />
-              </Fragment>
-            ))}
+            {[...row, ...row, ...row].map((item, i) => <span key={`${item}-${i}`}>{item}</span>)}
           </div>
         </div>
       ))}
@@ -401,7 +337,7 @@ function Journey() {
 
   return (
     <div className="journey" ref={ref}>
-      <h3 className="journey__title">{t.experienceKicker}</h3>
+      <h2 className="journey__title">{t.experienceKicker}</h2>
       <div className="journey__track">
         <span className="journey__rail" aria-hidden="true">
           <span className="journey__fill" />
@@ -411,7 +347,7 @@ function Journey() {
             <li key={item.company + item.period.pt} className="journey__item">
               <span className="journey__period num">{item.period[lang]}</span>
               <div className="journey__body">
-                <h4>{item.role[lang]}</h4>
+                <h3>{item.role[lang]}</h3>
                 <p className="journey__company">{item.company}</p>
                 <p className="journey__text">{item.text[lang]}</p>
               </div>
@@ -424,26 +360,23 @@ function Journey() {
 }
 
 function About() {
-  const { lang, t } = useLang()
+  const { t } = useLang()
   return (
     <section className="about" id="sobre" aria-labelledby="about-title">
       <h2 id="about-title" className="about-title">{t.aboutTitle}</h2>
-      <div className="about-intro">
-        <div className="about-body">
-          {t.aboutBody.map((p) => (
-            <RevealText key={p.slice(0, 20)} text={p} />
-          ))}
-        </div>
-        <dl className="facts-card">
-          {t.facts.map((f) => (
-            <div key={f.k}>
-              <dt>{f.k}</dt>
-              <dd>{f.v}</dd>
-            </div>
-          ))}
-        </dl>
+      <div className="about-body">
+        {t.aboutBody.map((p) => (
+          <RevealText key={p.slice(0, 20)} text={p} />
+        ))}
       </div>
-
+      <dl className="facts">
+        {t.facts.map((f) => (
+          <div key={f.k}>
+            <dt>{f.k}</dt>
+            <dd>{f.v}</dd>
+          </div>
+        ))}
+      </dl>
       <Journey />
     </section>
   )
@@ -482,12 +415,11 @@ function Contact() {
 }
 
 export default function Home() {
-  const { lang } = useLang()
   const { hash } = useLocation()
-  useStagger([lang])
 
   useEffect(() => {
     document.title = 'Roberto Miranda · Full Stack Developer'
+    document.fonts?.ready.then(() => ScrollTrigger.refresh())
   }, [])
 
   useEffect(() => {
@@ -499,7 +431,7 @@ export default function Home() {
   return (
     <>
       <Hero />
-      <WorkIndex />
+      <Work />
       <Process />
       <StackMarquee />
       <About />

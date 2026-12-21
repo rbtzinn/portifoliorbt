@@ -8,7 +8,7 @@ export const LINKS = {
 
 export const experience = [
   {
-    period: { pt: 'Jul 2026 — agora', en: 'Jul 2026 — now' },
+    period: { pt: 'Jul 2026 até hoje', en: 'Jul 2026 to now' },
     role: { pt: 'Gestor Técnico de Compliance (TI & IA)', en: 'Technical Compliance Manager (IT & AI)' },
     company: 'Administração de Suape',
     text: {
@@ -17,7 +17,7 @@ export const experience = [
     },
   },
   {
-    period: { pt: 'Nov 2025 — Jul 2026', en: 'Nov 2025 — Jul 2026' },
+    period: { pt: 'Nov 2025 a jul 2026', en: 'Nov 2025 to Jul 2026' },
     role: { pt: 'Desenvolvedor Front-End', en: 'Front-End Developer' },
     company: 'EMPETUR',
     text: {
@@ -26,7 +26,7 @@ export const experience = [
     },
   },
   {
-    period: { pt: 'Jun 2025 — agora', en: 'Jun 2025 — now' },
+    period: { pt: 'Jun 2025 até hoje', en: 'Jun 2025 to now' },
     role: { pt: 'Desenvolvedor Freelancer', en: 'Freelance Developer' },
     company: 'leirbaG',
     text: {
@@ -35,7 +35,7 @@ export const experience = [
     },
   },
   {
-    period: { pt: '2024 — 2025', en: '2024 — 2025' },
+    period: { pt: '2024 a 2025', en: '2024 to 2025' },
     role: { pt: 'Apoio Administrativo', en: 'Administrative Support' },
     company: 'CGE-PE',
     text: {
@@ -44,7 +44,7 @@ export const experience = [
     },
   },
   {
-    period: { pt: '2022 — 2024', en: '2022 — 2024' },
+    period: { pt: '2022 a 2024', en: '2022 to 2024' },
     role: { pt: 'Estagiário de Suporte de TI', en: 'IT Support Intern' },
     company: 'Controladoria Geral do Estado',
     text: {
@@ -52,11 +52,4 @@ export const experience = [
       en: 'Hardware, software, networks and the whole ticket cycle.',
     },
   },
-]
-
-export const stack = [
-  { label: { pt: 'Interfaces', en: 'Interfaces' }, items: 'React · Next.js · TypeScript · HTML semântico · CSS · Tailwind · GSAP · Three.js' },
-  { label: { pt: 'Back-end e dados', en: 'Back-end & data' }, items: 'Node.js · Express · APIs REST · SQL · Firebase · Google Sheets API' },
-  { label: { pt: 'Mobile', en: 'Mobile' }, items: 'Flutter · Dart · Java Android · Kotlin' },
-  { label: { pt: 'Entrega', en: 'Shipping' }, items: 'Git · GitHub Actions · Docker · Vercel' },
 ]

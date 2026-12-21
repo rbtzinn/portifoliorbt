@@ -13,105 +13,75 @@ npm run preview  # serve o build
 
 ## Arquitetura
 
-Home editorial com motion graphics feitos em Remotion: texto à esquerda e showreel ao
-lado no topo; lista tipográfica de projetos com uma tela fixa que toca o clipe do projeto
-em foco; abertura animada no topo de cada case.
-(Versões descartadas: mesa 3D em clay, pouco intuitiva; painéis empilhando na rolagem,
-"cara de IA" na opinião do dono.)
+Regra do site: **o que recebe atenção abre na largura, o resto cede espaço.** Vale para a
+navbar, o nome do topo, as colunas de projeto, os cargos da trajetória e o "próximo projeto".
+Pergunte se um elemento novo pode seguir essa regra antes de inventar outro gesto.
+
+Versões descartadas pelo dono: mesa 3D em clay (pouco intuitiva), painéis empilhando na
+rolagem ("cara de IA"), e a home bege com serifa itálica e texto à esquerda + cartão à
+direita repetido em todas as seções.
 
 ```
-index.html                    meta tags, OG, fontes
-vercel.json                   rewrite SPA (rotas /projetos/:slug)
-src/main.jsx                  BrowserRouter + LangProvider
-src/App.jsx                   rotas, header/footer, Lenis
+index.html                    meta tags, OG
+src/main.jsx                  fontes locais (@fontsource), BrowserRouter + LangProvider
+src/App.jsx                   rotas, header/footer, Lenis, botões magnéticos
 src/i18n.jsx                  textos de interface PT/EN + idioma salvo (try/catch)
-src/hooks.js                  Lenis, stagger de listas, View Transitions com título compartilhado
+src/hooks.js                  Lenis, stagger, View Transitions, magnéticos
 src/data/projects.js          conteúdo dos 6 cases (PT/EN), métricas, galeria
-src/data/profile.js           links, experiência, stack
+src/data/profile.js           links, experiência
+src/components/NameStage.jsx  nome gigante que abre espaço para os projetos
 src/components/Chrome.jsx     header, footer, LangToggle, SplitWords
-src/components/Icon.jsx       ícones SVG
-src/components/Reel.jsx       invólucro lazy do vídeo (Remotion vem em chunk separado)
-src/components/ReelPlayer.jsx Player/Thumbnail do Remotion, play só visível, botão de pausa
-src/remotion/scenes.jsx       composições: Showreel, ProjectClip (hover), CaseIntro (case)
-src/pages/Home.jsx            hero + showreel, lista com prévia, sobre, contato
+src/components/Reel*.jsx      Remotion em chunk separado (lazy)
+src/remotion/scenes.jsx       Tour: passeio de câmera pela tela do sistema, sem texto
+src/pages/Home.jsx            Hero, Work, Process, StackMarquee, About + Journey, Contact
 src/pages/CaseStudy.jsx       página de case
 src/styles/main.css           tokens + todos os estilos
-public/assets/media/projects/ prints (.webp) e gallery/ (telas extras)
 ```
 
-Para adicionar um projeto: um item em `data/projects.js` (cor em `color`, ao menos 2
-métricas, `gallery` opcional). Painel, índice e case saem sozinhos.
+Para adicionar um projeto: um item em `data/projects.js` (cor em `color`, ao menos 1
+métrica, `gallery` opcional). Com mais de 6, revise as frações das colunas (7 + 5 = 12) no CSS.
 
-### Motion graphics (Remotion)
+### Nome gigante (`NameStage`)
 
-- Rodam ao vivo com `@remotion/player` (nada de MP4 exportado): troca PT/EN pelo
-  `inputProps`. 1920×1080, 30 fps. Cenas em `src/remotion/scenes.jsx`:
-  `ProjectScene` (cor do projeto, título em tipografia cinética, resumo, número que conta,
-  print subindo numa janela de navegador ou três celulares) é reaproveitada no
-  `Showreel` (abertura + 6 projetos + fecho, ~24 s), no `ProjectClip` (prévia) e no `CaseIntro`.
-- Páginas não importam `scenes.jsx`: passam `kind` (`showreel`/`clip`/`case`) para
-  `<Reel>`, e o `ReelPlayer` resolve composição e duração. Assim o Remotion fica num
-  chunk lazy (~124 KB gzip) e o texto aparece antes.
-- `ReelPlayer`: toca só com 25% visível (IntersectionObserver), pausa fora; movimento
-  reduzido mostra `<Thumbnail>` parado; o showreel tem botão de pausar (WCAG 2.2.2);
-  `restartKey` reinicia o clipe quando o projeto em foco muda.
-- Licença Remotion: gratuita para pessoa física (é o caso); `acknowledgeRemotionLicense`
-  só cala o aviso do console. Se virar produto de empresa com 4+ pessoas, precisa licença.
-- Lista: com mouse e ≥1100px (`(hover: hover) and (pointer: fine)`) é a lista tipográfica
-  com a tela fixa (`.work-preview`, sticky) que toca o clipe do item em hover/foco.
-  Tablet e celular usam cartões (`.work-cards`, 2 colunas até 700px, depois 1) com o clipe,
-  tipo, resumo e "Ver o case". Não use só largura para decidir: tablet largo não tem hover.
-- Hero só ocupa 88svh com o vídeo ao lado (≥1100px); abaixo disso começa logo após o header
-  (o vazio enorme no tablet em retrato vinha do `min-height` com `align-content: end`).
+- ROBERTO e MIRANDA têm 7 letras. As letras são posicionadas por transform; a largura vem do
+  eixo `wdth` (50 a 150) da Anybody, medida uma vez por letra em 5 pontos e interpolada.
+  A cada quadro uma busca binária acha a largura que faz a linha fechar na tela.
+- Uma linha abre a janela do projeto enquanto a outra fecha. Mouse perto alarga a letra.
+- Tela em pé ou <760px (`STACKED`, a mesma query no JS e no CSS): a janela abre entre as linhas.
+- Tem botão de pausar (WCAG 2.2.2); movimento reduzido mostra duas janelas abertas e paradas.
+- A medida usa um elemento com `transition: none !important`: a regra global de movimento
+  reduzido liga transição de 0.01ms em tudo e a leitura voltava errada.
 
-### Movimento
+### Projetos (`Work`)
 
-Um momento autoral só, ligado ao conceito (guia da skill impeccable):
+- Mouse e ≥1000px: seis colunas, `flex-grow` 7 na aberta e 1 nas outras. O miolo nasce na
+  largura final (7/12 do container), então a coluna só o descobre, sem reflow.
+- Toque ou tela menor: faixas que abrem na altura com botão (`aria-expanded`), e o link do
+  case dentro. Ao terminar de abrir, `ScrollTrigger.refresh()`.
+- O `Tour` toca uma vez (5 s) e para; por isso não precisa de botão de pausa.
 
-- **Motion graphics** (acima): o momento autoral do site.
-- **Título compartilhado ao abrir um case** (View Transitions, `useTransitionNavigate(to, source)`
-  em `hooks.js`): o título clicado (lista de projetos, "próximo projeto") recebe
-  `case-title` e viaja até o h1 do case. O próximo projeto também passa uma camada só
-  de cor (`.next-project__bg`) que cresce até `.case-hero__bg` (`case-surface`). O texto do topo do case vira a camada `case-content`, que sobe por
-  cima da cor no fim.
-  - Nomes são postos só durante a transição e limpos em `finished` (atributo `data-vt`).
-    Nome fixo no h1 duplicaria com o "próximo projeto" e a transição abortaria.
-  - `flushSync` no `navigate` dentro do callback: o DOM novo precisa existir na foto.
-  - A camada que viaja nunca pode carregar texto: se o fundo do case fosse o próprio
-    `.case-hero`, o conteúdo inteiro viria espremido no tamanho da linha.
-  - Chegando por essa transição, o case não anima as palavras do título (`isMorphing()`).
-  - Sem suporte a View Transitions ou com movimento reduzido: navegação direta.
-- Entrada do hero e do case: palavras do título sobem (`SplitWords`), resto em fade curto.
-  Tweens `from` em elementos que o CSS também controla precisam de `clearProps`,
-  senão o estilo inline fica valendo depois da animação.
-- Listas entram como lista (`data-stagger`, `useStagger`): atraso total limitado.
-  Não há reveal genérico em seção; o conteúdo é visível sem JS.
-- Hover: o elemento fica parado e um filho se move (título da lista, próximo projeto).
+### Transição para o case
 
-### Navbar em pílula (`Header` em Chrome.jsx)
+View Transitions em `useTransitionNavigate(to, source)`: o título clicado vira `case-title` e
+a cor da coluna (`.work-bg`, `.next-project__bg`) vira `case-surface`, até o topo do case.
+Nomes só existem durante a transição (`data-vt`). A camada de cor nunca carrega texto.
+O `font-stretch` do título de origem deve ser igual ao do `.case-title` (62%), senão a
+passagem mostra duas formas sobrepostas.
 
-- `data-mode`: `full` (topo, barra inteira), `compact` (rolou >80px: RM + Currículo),
-  `open` (hover com mouse ou foco de teclado visível). Sem botão de menu (pedido do dono):
-  no toque, o primeiro toque na pílula fechada abre em vez de navegar (`tapToOpen`).
-- Botões magnéticos não valem dentro do header: o `overflow: hidden` cortaria o botão.
-- Largura não anima para `auto`: o Header mede `--w-compact` e `--w-open` em px (PAD/GAP
-  no JS precisam bater com o CSS do `.site-header`). Mudou padding ou gap? Ajuste os dois.
-- ≤760px: `.header-tools` vira `display: contents`, menus e idioma descem para a 2ª linha.
-  ≤360px o PT/EN sai do header; ele também fica no rodapé.
+### Navbar em pílula (`Header`)
 
-### Outras animações da home
+- `full` no topo, `compact` rolando (RM + Currículo), `open` no hover ou foco. Sem botão de
+  menu (pedido do dono): no toque, o primeiro toque na pílula abre.
+- `--w-compact` e `--w-open` são medidos no JS com PAD/GAP: mudou no CSS, mude lá.
 
-- **Processo** ("Do dado solto à tela"): seção alta com conteúdo sticky; timeline GSAP com
-  `scrub: 1` move 24 blocos (soltos, tabela, gráfico). Primeiro foi feito com Remotion +
-  `seekTo` por rolagem e ficou travado: não volte para isso. Movimento reduzido: sem
-  sticky, estado final, passos em lista.
-- **Trajetória** (`Journey`): linha do tempo; o trilho se desenha com a rolagem e cada cargo
-  acende ao passar de 62% da tela. A coluna de ferramentas saiu (a faixa já mostra a stack).
-- **Faixa de ferramentas** (`StackMarquee`): só anda com a rolagem (scrub), nunca sozinha,
-  então não precisa de botão de pausa. `aria-hidden`: a lista real está em "Ferramentas".
-- **Texto do Sobre** (`RevealText`): palavras vão de .18 a 1 de opacidade com a rolagem.
-- **Botões magnéticos** (`useMagnetic`): só com mouse e sem movimento reduzido. O `:active`
-  dos botões usa `scale`, não `transform`, porque o GSAP escreve o `transform` inline.
+### Rolagem
+
+- `Process`: 24 blocos em fração do palco, timeline GSAP com `scrub: 1`. Não volte a tocar
+  Remotion por `seekTo` na rolagem: ficou travado. A moldura em `layoutFor` precisa bater
+  com `.process-window`.
+- `Journey`: trilho que enche, braço que sai até o cargo, título que alarga.
+- `StackMarquee` só anda com a rolagem. `RevealText` acende as palavras.
+- Movimento reduzido: tudo parado, completo e legível.
 
 ### SplitWords
 
@@ -120,34 +90,15 @@ engole espaço interno).
 
 ## Sistema de design
 
-Tokens no `:root` de `main.css`. Não introduza valores literais de cor, tamanho
-de fonte ou espaçamento.
+Tokens no `:root` de `main.css`.
 
-- Cor por projeto: `--clay-mint/sky/butter/coral/lilac/pink` (`color` em projects.js → `--tone`).
-- Botão sobre cor de projeto é `--ink`: amarelo some no case amarelo.
-- Texto: `--ink` cheio em qualquer superfície. `--ink-soft` (.72) só sobre cream e
-  paper (5.4:1 e 5.7:1). Sobre coral, lilac, pink e sky ele reprova AA: no topo dos
-  cases e dentro dos vídeos todo texto vai em `--ink`.
-- Sobre `--ink` (contato, footer) o texto claro vai com alpha ≥ .72.
-- Foco: anel duplo (outline ink + halo paper). Em `.contact` e `footer` inverte.
-- Sombras: `--shadow-1/2/3`, suaves e com deslocamento. Nada de sombra dura
-  (`4px 4px 0`) nem vidro com blur no header.
-- Sem rótulo pequeno acima de título (eyebrow) e sem numeração decorativa 01/02.
-- Mono (`--font-mono`) só para datas. Rótulos de dados em sans 550–650.
-- Ícones em `components/Icon.jsx` (SVG, traço 1.75). Não use setas unicode.
-- `--label-xs` (.7rem) é piso para mono em caixa alta.
-
-## Fontes
-
-`index.html` carrega três famílias do Google Fonts, com escopo apertado de propósito:
-
-- **Bricolage Grotesque** com range variável `wght@400..800`. Precisa ser range: o CSS
-  usa pesos como 550 e 650, e com lista discreta mais `font-synthesis: none` o navegador
-  cai no peso mais próximo e o design se perde.
-- **Newsreader só no eixo itálico** (`ital,opsz,wght@1,...`). O romano nunca é usado.
-- **IBM Plex Mono só 500 e 600**. São os únicos pesos no CSS.
-
-Ao adicionar peso ou estilo no CSS, ajuste a URL — senão ele silenciosamente não carrega.
+- Cores chapadas por seção: topo `--sun`, processo `--blue`, contato coral, resto branco.
+  Uma cor por projeto (`tone--*` define `--tone`). Texto sobre cor é sempre `--ink`;
+  sobre `--blue` e `--ink` é branco. `--ink-soft` só sobre branco e `--mist`.
+- Sem sombra em conteúdo (só a navbar flutua), sem cartão arredondado, sem bege, sem serifa.
+- Sem rótulo pequeno acima de título, sem numeração decorativa, sem caixa alta em rótulo.
+- **Anybody** (`--font-display`): só títulos e números, peso 800, sempre com `font-stretch`.
+  **Instrument Sans** (`--font-text`): o resto. As duas são locais; nada de Google Fonts.
 
 ## Imagens
 
@@ -159,14 +110,11 @@ Prints de projeto em WebP, no máximo 1600px de largura. O OG é JPEG 1200×630 
 Mudou cor, tamanho de fonte ou layout? Vale medir em vez de olhar:
 
 - Contraste real: amostre o pixel do fundo com Playwright e compare com a cor computada.
-  `backgroundColor` **não serve**: `.hero` tem fundo em gradiente e o header é translúcido.
 - Ao medir, ignore texto passando sob o header fixo (`top < 104px`).
 - Transições: desacelere com CDP `Animation.setPlaybackRate` (0.1) e tire prints em
   sequência; no tempo normal o headless é lento demais para pegar o meio.
 - Imagens com `loading="lazy"` só aparecem no print depois de rolar até elas.
 - Overflow: compare `scrollWidth` com `clientWidth` de 320px a 2560px.
-- As fontes do Google podem estar bloqueadas no ambiente; para medir com a tipografia
-  real, baixe os woff2 e injete via `page.route`.
 
 ## Skills
 

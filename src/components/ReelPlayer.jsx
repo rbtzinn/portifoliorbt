@@ -1,97 +1,50 @@
 import { useEffect, useRef, useState } from 'react'
 import { Player, Thumbnail } from '@remotion/player'
-import { CASE_LENGTH, CLIP_LENGTH, CaseIntro, FPS, H, ProjectClip, Showreel, W, showreelLength } from '../remotion/scenes.jsx'
+import { FPS, H, TOUR_LENGTH, Tour, W } from '../remotion/scenes.jsx'
 import { useReducedMotion } from '../hooks.js'
-import { useLang } from '../i18n.jsx'
 
 const playerStyle = { width: '100%', height: 'auto', aspectRatio: `${W} / ${H}`, display: 'block' }
-
-// Tipos de vídeo: a composição e a duração moram aqui, junto do Remotion,
-// para as páginas não puxarem o Remotion para o pacote principal.
-const KINDS = {
-  showreel: { component: Showreel, length: (p) => showreelLength(p.projects.length), still: () => 60 },
-  clip: { component: ProjectClip, length: () => CLIP_LENGTH },
-  case: { component: CaseIntro, length: () => CASE_LENGTH },
-}
+const common = { component: Tour, compositionWidth: W, compositionHeight: H, durationInFrames: TOUR_LENGTH, fps: FPS, style: playerStyle }
 
 /*
-  Vídeo Remotion ao vivo no site.
-  - Toca só quando está na tela (IntersectionObserver) e pausa fora dela.
-  - Com movimento reduzido mostra um quadro parado.
-  - `pausable`: botão de pausar para vídeo longo em loop (WCAG 2.2.2).
-  - `restartKey`: quando muda, volta ao início e toca de novo (troca de projeto no hover).
+  Passeio Remotion ao vivo. Toca uma vez (5 s) quando entra na tela e para com a janela
+  inteira à mostra. Movimento reduzido: só o quadro final.
 */
-export default function ReelPlayer({ kind, inputProps, loop = true, pausable = false, restartKey, label, className }) {
-  const { t } = useLang()
+export default function ReelPlayer({ project, label, className }) {
   const reduce = useReducedMotion()
   const wrapRef = useRef(null)
   const playerRef = useRef(null)
   const [visible, setVisible] = useState(false)
-  const [userPaused, setUserPaused] = useState(false)
-
-  const spec = KINDS[kind]
-  const durationInFrames = spec.length(inputProps)
-  const stillFrame = spec.still ? spec.still(inputProps) : durationInFrames - 1
 
   useEffect(() => {
-    const el = wrapRef.current
-    if (!el) return undefined
-    const io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0.25 })
-    io.observe(el)
+    const io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0.3 })
+    io.observe(wrapRef.current)
     return () => io.disconnect()
   }, [])
 
   useEffect(() => {
     const player = playerRef.current
     if (!player || reduce) return
-    if (visible && !userPaused) player.play()
-    else player.pause()
-  }, [visible, userPaused, reduce])
-
-  useEffect(() => {
-    const player = playerRef.current
-    if (!player || reduce || restartKey === undefined) return
-    player.seekTo(0)
-    if (visible && !userPaused) player.play()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [restartKey])
+    if (!visible) player.pause()
+    else if (player.getCurrentFrame() < TOUR_LENGTH - 1) player.play()
+  }, [visible, reduce])
 
   return (
-    <figure className={`reel${className ? ` ${className}` : ''}`} ref={wrapRef} aria-label={label}>
+    <figure className={`reel${className ? ` ${className}` : ''}`} ref={wrapRef} aria-label={label} aria-hidden={label ? undefined : 'true'}>
       {reduce ? (
-        <Thumbnail
-          component={spec.component}
-          inputProps={inputProps}
-          compositionWidth={W}
-          compositionHeight={H}
-          durationInFrames={durationInFrames}
-          fps={FPS}
-          frameToDisplay={stillFrame}
-          style={playerStyle}
-        />
+        <Thumbnail {...common} inputProps={{ project }} frameToDisplay={TOUR_LENGTH - 1} />
       ) : (
         <Player
+          {...common}
           ref={playerRef}
-          component={spec.component}
-          inputProps={inputProps}
-          compositionWidth={W}
-          compositionHeight={H}
-          durationInFrames={durationInFrames}
-          fps={FPS}
-          loop={loop}
-          moveToBeginningWhenEnded={loop}
+          inputProps={{ project }}
+          moveToBeginningWhenEnded={false}
           initiallyMuted
           clickToPlay={false}
           doubleClickToFullscreen={false}
           spaceKeyToPlayOrPause={false}
           acknowledgeRemotionLicense
-          style={playerStyle}
         />
-      )}
-      {pausable && !reduce && (
-        <button type="button" className="reel__toggle" aria-pressed={userPaused} onClick={() => setUserPaused((v) => !v)}>
-          {userPaused ? t.reelPlay : t.reelPause}
-        </button>
       )}
     </figure>
   )

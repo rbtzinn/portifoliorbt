@@ -41,7 +41,7 @@ export default function CaseStudy() {
   const next = projects[(index + 1) % projects.length]
 
   return (
-    <article className={`case case--${project.color}`} ref={rootRef}>
+    <article className={`case tone--${project.color}`} ref={rootRef}>
       <header className="case-hero">
         <div className="case-hero__bg" aria-hidden="true" />
         <div className="case-hero__text">
@@ -62,24 +62,27 @@ export default function CaseStudy() {
         </div>
       </header>
 
-      <Reel
-        className="case-reel"
-        kind="case"
-        inputProps={{ project, lang }}
-        loop={false}
-        restartKey={slug}
-        label={t.caseReel}
-      />
+      <Reel key={slug} className="case-reel" project={project} label={t.caseReel} />
 
-      <section className="case-section" aria-labelledby="case-problem">
-        <h2 id="case-problem" className="case-label">{t.caseProblem}</h2>
-        <p className="case-lead">{copy.problem}</p>
-      </section>
+      <dl className="case-figures">
+        {project.metrics.map((m) => (
+          <div key={m.value + m.pt}>
+            <dt>{m.value}</dt>
+            <dd>{m[lang]}</dd>
+          </div>
+        ))}
+      </dl>
 
-      <section className="case-section" aria-labelledby="case-solution">
-        <h2 id="case-solution" className="case-label">{t.caseSolution}</h2>
-        <p className="case-lead">{copy.solution}</p>
-      </section>
+      <div className="case-story">
+        <section aria-labelledby="case-problem">
+          <h2 id="case-problem" className="case-label">{t.caseProblem}</h2>
+          <p>{copy.problem}</p>
+        </section>
+        <section aria-labelledby="case-solution">
+          <h2 id="case-solution" className="case-label">{t.caseSolution}</h2>
+          <p>{copy.solution}</p>
+        </section>
+      </div>
 
       {project.gallery && (
         <section className={`case-gallery case-gallery--${project.gallery.device}`} aria-labelledby="case-screens">
@@ -97,34 +100,20 @@ export default function CaseStudy() {
         </section>
       )}
 
-      <section className="case-section" aria-labelledby="case-results">
-        <h2 id="case-results" className="case-label">{t.caseResults}</h2>
-        <dl className="case-figures" data-stagger="">
-          {project.metrics.map((m) => (
-            <div key={m.value + m.pt}>
-              <dt className="num">{m.value}</dt>
-              <dd>{m[lang]}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      <section className="case-section case-section--split" aria-labelledby="case-details">
+      <section className="case-inside" aria-labelledby="case-details">
         <h2 id="case-details" className="case-label">{t.caseDetails}</h2>
-        <div>
-          <ul className="case-details">
-            {copy.details.map((d) => <li key={d}>{d}</li>)}
-          </ul>
-          <h3 className="case-stack-label">{t.caseStack}</h3>
-          <ul className="tag-list">
-            {project.stack.map((s) => <li key={s}>{s}</li>)}
-          </ul>
+        <ul className="case-details">
+          {copy.details.map((d) => <li key={d}>{d}</li>)}
+        </ul>
+        <div className="case-stack">
+          <h3>{t.caseStack}</h3>
+          <p>{project.stack.join(', ')}</p>
         </div>
       </section>
 
       <Link
         to={`/projetos/${next.slug}`}
-        className={`next-project next-project--${next.color}`}
+        className={`next-project tone--${next.color}`}
         onClick={(e) => {
           e.preventDefault()
           const card = e.currentTarget
@@ -133,11 +122,8 @@ export default function CaseStudy() {
       >
         <span className="next-project__bg" aria-hidden="true" />
         <span className="next-project__inner">
+          <span className="next-project__label">{t.nextProject}</span>
           <span className="next-project__title">{next.title}</span>
-          <span className="next-project__object">
-            <span className="next-project__label">{t.nextProject}</span>
-            {next[lang].kind} <Icon name="right" size={20} />
-          </span>
         </span>
       </Link>
     </article>
