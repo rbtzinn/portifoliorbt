@@ -1499,3 +1499,8 @@ main:focus {
     width: 78%;
   }
 }
+
+/* sem WebGL não há objeto 3D: o texto do case ocupa a largura */
+.case-hero:not(:has(.case-object)) {
+  grid-template-columns: 1fr;
+}
