@@ -61,6 +61,19 @@ Um momento autoral só, ligado ao conceito (guia da skill impeccable):
   por `--p` para o CSS (nome sobe e desfoca, rodapé some). Acima de .35 a classe
   `is-scrolled` corta o clique no texto transparente. Em touch, sem WebGL ou com
   movimento reduzido o hero volta ao normal.
+- **Título compartilhado ao abrir um case** (View Transitions, `useTransitionNavigate(to, source)`
+  em `hooks.js`): o título clicado (linha da lista, chip "Na mesa", etiqueta do objeto 3D,
+  "próximo projeto") recebe `case-title` e viaja até o h1 do case. Linha e próximo projeto
+  também passam uma camada só de cor (`.work-row__bg`, `.next-project__bg`) que cresce até
+  `.case-hero__bg` (`case-surface`). O texto e o objeto do topo do case viram camadas
+  `case-content`/`case-object` que sobem por cima da cor no fim.
+  - Nomes são postos só durante a transição e limpos em `finished` (atributo `data-vt`).
+    Nome fixo no h1 duplicaria com o "próximo projeto" e a transição abortaria.
+  - `flushSync` no `navigate` dentro do callback: o DOM novo precisa existir na foto.
+  - A camada que viaja nunca pode carregar texto: se o fundo do case fosse o próprio
+    `.case-hero`, o conteúdo inteiro viria espremido no tamanho da linha.
+  - Chegando por essa transição, o case não anima as palavras do título (`isMorphing()`).
+  - Sem suporte a View Transitions ou com movimento reduzido: navegação direta.
 - Entrada do hero e do case: palavras do título sobem (`SplitWords`), resto em fade curto.
   Tweens `from` em elementos que o CSS também controla precisam de `clearProps`,
   senão a opacidade inline vence a variável `--p`.

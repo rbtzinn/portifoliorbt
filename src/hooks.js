@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import Lenis from 'lenis'
 import gsap from 'gsap'
@@ -46,19 +47,73 @@ export function scrollToTarget(target) {
   else document.querySelector(target)?.scrollIntoView()
 }
 
-// Navegação com View Transitions quando o navegador suporta.
+/*
+  Navegação com View Transitions.
+  Com `source`, vira uma transição de elemento compartilhado: o título clicado
+  (source.title) recebe o nome `case-title` e "voa" até o h1 do case; a superfície
+  colorida (source.surface) vira o topo do case (`case-surface`).
+  Os nomes são postos só durante a transição: nome fixo no h1 duplicaria o nome
+  quando o case novo vem de outro case (link "próximo projeto") e a transição abortaria.
+*/
+let morphing = false
+export const isMorphing = () => morphing
+
+const MORPH_NAMES = ['case-title', 'case-surface', 'case-content', 'case-object']
+function clearMorphNames() {
+  document.querySelectorAll('[data-vt]').forEach((el) => {
+    el.style.viewTransitionName = ''
+    el.removeAttribute('data-vt')
+  })
+}
+function nameElement(el, name) {
+  if (!el) return
+  el.style.viewTransitionName = name
+  el.setAttribute('data-vt', '')
+}
+
 export function useTransitionNavigate() {
   const navigate = useNavigate()
   return useCallback(
-    (to) => {
+    (to, source) => {
       const go = () => {
-        navigate(to)
+        // flushSync: o DOM novo precisa existir quando o navegador tirar a foto do estado novo
+        flushSync(() => navigate(to))
         window.scrollTo(0, 0)
         lenisInstance?.scrollTo(0, { immediate: true })
       }
-      if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        document.startViewTransition(go)
-      } else go()
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      if (!document.startViewTransition || reduce) {
+        go()
+        return
+      }
+
+      clearMorphNames()
+      const withMorph = Boolean(source?.title)
+      if (withMorph) {
+        nameElement(source.title, MORPH_NAMES[0])
+        nameElement(source.surface, MORPH_NAMES[1])
+        morphing = true
+        document.documentElement.classList.add('vt-morph')
+      }
+
+      const transition = document.startViewTransition(() => {
+        clearMorphNames()
+        go()
+        if (withMorph) {
+          nameElement(document.querySelector('.case-title'), MORPH_NAMES[0])
+          if (source.surface) {
+            nameElement(document.querySelector('.case-hero__bg'), MORPH_NAMES[1])
+            // o conteúdo do topo vira camada própria, acima da cor, para surgir durante a viagem
+            nameElement(document.querySelector('.case-hero__text'), MORPH_NAMES[2])
+            nameElement(document.querySelector('.case-object'), MORPH_NAMES[3])
+          }
+        }
+      })
+      transition.finished.finally(() => {
+        clearMorphNames()
+        morphing = false
+        document.documentElement.classList.remove('vt-morph')
+      })
     },
     [navigate],
   )

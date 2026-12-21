@@ -70,7 +70,8 @@ function Hero() {
     }
   }, [scrolled])
 
-  const open = (slug) => go(`/projetos/${slug}`)
+  // clique no objeto 3D: a etiqueta do hover é o título que voa até o case
+  const open = (slug, source) => go(`/projetos/${slug}`, source ?? { title: document.querySelector('.desk-label strong') })
 
   return (
     <div className={`hero-wrap${scrolled ? ' hero-wrap--scrolled' : ''}`} ref={wrapRef}>
@@ -135,11 +136,11 @@ function Hero() {
                     onBlur={() => setActive(null)}
                     onClick={(e) => {
                       e.preventDefault()
-                      open(project.slug)
+                      open(project.slug, { title: e.currentTarget.querySelector('.chip-title') })
                     }}
                   >
                     <span className="chip-dot" aria-hidden="true" />
-                    {project.title}
+                    <span className="chip-title">{project.title}</span>
                   </Link>
                 </li>
               ))}
@@ -186,9 +187,11 @@ function WorkIndex() {
               onFocus={() => setHovered(project.slug)}
               onClick={(e) => {
                 e.preventDefault()
-                go(`/projetos/${project.slug}`)
+                const row = e.currentTarget
+                go(`/projetos/${project.slug}`, { title: row.querySelector('.work-title'), surface: row.querySelector('.work-row__bg') })
               }}
             >
+              <span className="work-row__bg" aria-hidden="true" />
               <span className="work-main">
                 <span className="work-title">{project.title}</span>
                 <span className="work-summary">{project[lang].summary}</span>

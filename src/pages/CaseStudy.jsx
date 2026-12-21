@@ -4,7 +4,7 @@ import gsap from 'gsap'
 import { useLang } from '../i18n.jsx'
 import { findProject, projects } from '../data/projects.js'
 import { SplitWords } from '../components/Chrome.jsx'
-import { useReducedMotion, useStagger, useTransitionNavigate } from '../hooks.js'
+import { isMorphing, useReducedMotion, useStagger, useTransitionNavigate } from '../hooks.js'
 import Icon from '../components/Icon.jsx'
 import { hasWebGL } from '../hooks.js'
 import NotFound from './NotFound.jsx'
@@ -28,7 +28,10 @@ export default function CaseStudy() {
   useEffect(() => {
     if (reduce || !project) return undefined
     const ctx = gsap.context(() => {
-      gsap.from('.case-hero .word > span', { yPercent: 110, duration: 1, ease: 'expo.out', stagger: 0.06 })
+      // chegando por transição compartilhada, o título já vem voando: não anima de novo
+      if (!isMorphing()) {
+        gsap.from('.case-hero .word > span', { yPercent: 110, duration: 1, ease: 'expo.out', stagger: 0.06 })
+      }
       gsap.from('.case-fade', { opacity: 0, y: 16, duration: 0.8, ease: 'expo.out', stagger: 0.07, delay: 0.2 })
       if (rootRef.current?.querySelector('.case-shot')) {
         gsap.fromTo('.case-shot img', { scale: 1.12 }, {
@@ -50,6 +53,7 @@ export default function CaseStudy() {
   return (
     <article className={`case case--${project.color}`} ref={rootRef}>
       <header className="case-hero">
+        <div className="case-hero__bg" aria-hidden="true" />
         <div className="case-hero__text">
         <Link className="back-link case-fade" to="/" onClick={(e) => { e.preventDefault(); go('/') }}>
           <Icon name="left" size={18} /> {t.backToDesk}
@@ -143,8 +147,13 @@ export default function CaseStudy() {
       <Link
         to={`/projetos/${next.slug}`}
         className={`next-project next-project--${next.color}`}
-        onClick={(e) => { e.preventDefault(); go(`/projetos/${next.slug}`) }}
+        onClick={(e) => {
+          e.preventDefault()
+          const card = e.currentTarget
+          go(`/projetos/${next.slug}`, { title: card.querySelector('.next-project__title'), surface: card.querySelector('.next-project__bg') })
+        }}
       >
+        <span className="next-project__bg" aria-hidden="true" />
         <span className="next-project__inner">
           <span className="next-project__title">{next.title}</span>
           <span className="next-project__object">

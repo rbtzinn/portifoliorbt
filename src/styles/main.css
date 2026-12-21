@@ -661,8 +661,7 @@ main:focus {
   isolation: isolate;
 }
 
-.work-row::before {
-  content: '';
+.work-row__bg {
   position: absolute;
   inset: 0 calc(-1 * var(--space-2));
   z-index: -1;
@@ -673,8 +672,8 @@ main:focus {
   transition: transform 0.5s var(--ease-out);
 }
 
-.work-row:hover::before,
-.work-row:focus-visible::before {
+.work-row:hover .work-row__bg,
+.work-row:focus-visible .work-row__bg {
   transform: scaleY(1);
 }
 
@@ -698,6 +697,7 @@ main:focus {
 }
 
 .work-title {
+  justify-self: start;
   font-size: clamp(1.9rem, 3.8vw, 3.4rem);
   line-height: 1;
   letter-spacing: -0.035em;
@@ -752,7 +752,7 @@ main:focus {
     display: none;
   }
 
-  .work-row::before {
+  .work-row__bg {
     inset: 0 calc(-1 * var(--space-1));
   }
 }
@@ -1039,11 +1039,20 @@ main:focus {
 .case--pink { --accent: var(--clay-pink); }
 
 .case-hero {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: 1.25fr 1fr;
   align-items: center;
   gap: var(--space-5);
   padding: calc(110px + var(--space-4)) var(--pad-x) var(--space-5);
+}
+
+/* camada só de cor: é ela que cresce na transição vinda da lista */
+.case-hero__bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background: var(--accent);
   border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
@@ -1257,10 +1266,20 @@ main:focus {
   margin: var(--space-6) var(--pad-x) var(--space-5);
   padding: var(--space-5) var(--space-4);
   border-radius: var(--radius-lg);
-  background: var(--next, var(--clay-coral));
+  position: relative;
+  isolation: isolate;
   text-decoration: none;
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-1);
   transition: box-shadow 0.5s var(--ease-out);
+}
+
+.next-project__bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--next, var(--clay-coral));
 }
 
 .next-project:hover {
@@ -1285,6 +1304,7 @@ main:focus {
 }
 
 .next-project__title {
+  justify-self: start;
   font-size: var(--display-2);
   line-height: var(--leading-display);
   letter-spacing: var(--tracking-display);
@@ -1365,8 +1385,9 @@ main:focus {
 
 /* ---------- transições de página ---------- */
 
+/* navegação comum: a página sai subindo e a nova entra de baixo */
 ::view-transition-old(root) {
-  animation: vt-out 0.45s var(--ease-out) both;
+  animation: vt-out 0.4s var(--ease-out) both;
 }
 
 ::view-transition-new(root) {
@@ -1374,11 +1395,79 @@ main:focus {
 }
 
 @keyframes vt-out {
-  to { opacity: 0; transform: translateY(-24px) scale(0.98); }
+  to { opacity: 0; transform: translateY(-24px); }
 }
 
 @keyframes vt-in {
   from { opacity: 0; transform: translateY(40px); }
+}
+
+/* Elemento compartilhado: o título clicado viaja até o h1 do case e a superfície
+   colorida da linha cresce até virar o topo do case. Aqui o resto só faz fade,
+   para o olho seguir o título. */
+.vt-morph::view-transition-old(root) {
+  animation: vt-fade-out 0.35s ease-out both;
+}
+
+.vt-morph::view-transition-new(root) {
+  animation: vt-fade-in 0.5s 0.25s ease-out both;
+}
+
+::view-transition-group(case-title),
+::view-transition-group(case-surface) {
+  animation-duration: 0.85s;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* o título nunca some: as duas fotos ficam por cima uma da outra e trocam rápido */
+::view-transition-old(case-title),
+::view-transition-new(case-title) {
+  height: 100%;
+  width: auto;
+}
+
+::view-transition-old(case-title) {
+  animation: vt-fade-out 0.3s ease-out both;
+}
+
+::view-transition-new(case-title) {
+  animation: vt-fade-in 0.3s ease-out both;
+}
+
+::view-transition-group(case-title) {
+  z-index: 2;
+}
+
+::view-transition-old(case-surface),
+::view-transition-new(case-surface) {
+  height: 100%;
+  width: 100%;
+}
+
+::view-transition-old(case-surface) {
+  animation: vt-fade-out 0.6s ease-out both;
+}
+
+::view-transition-new(case-surface) {
+  animation: none;
+}
+
+/* texto e objeto do topo do case: só existem no estado novo, surgem por cima da cor */
+::view-transition-new(case-content),
+::view-transition-new(case-object) {
+  animation: vt-rise-in 0.55s 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes vt-rise-in {
+  from { opacity: 0; transform: translateY(16px); }
+}
+
+@keyframes vt-fade-out {
+  to { opacity: 0; }
+}
+
+@keyframes vt-fade-in {
+  from { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
