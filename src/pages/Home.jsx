@@ -43,7 +43,8 @@ function Work() {
   const { lang, t } = useLang()
   const go = useTransitionNavigate()
   const wide = useMediaQuery('(min-width: 1000px) and (hover: hover) and (pointer: fine)')
-  const [current, setCurrent] = useState(projects[0].slug)
+  const { state } = useLocation()
+  const [current, setCurrent] = useState(state?.open ?? projects[0].slug)
 
   const open = (e, project) => {
     e.preventDefault()
@@ -80,7 +81,7 @@ function Work() {
             </>
           )
           return (
-            <li key={project.slug} className={`work-item tone--${project.color}`} data-on={on ? '' : undefined}>
+            <li key={project.slug} data-slug={project.slug} className={`work-item tone--${project.color}`} data-on={on ? '' : undefined}>
               <span className="work-bg" aria-hidden="true" />
               {wide ? (
                 <Link

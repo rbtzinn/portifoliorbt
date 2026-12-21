@@ -7,6 +7,15 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
 gsap.registerPlugin(ScrollTrigger)
 
+// Todo refresh do ScrollTrigger guarda a rolagem, zera, mede e devolve. A leitura dele vem
+// de um cache que às vezes está velho (a página pulava para a posição antiga): aqui o valor
+// guardado é trocado pela rolagem real antes de ser usado.
+if (typeof window !== 'undefined') {
+  ScrollTrigger.addEventListener('refreshInit', () => {
+    ScrollTrigger.getScrollFunc(window).rec = window.scrollY
+  })
+}
+
 export function useMediaQuery(query) {
   const get = () => (typeof window !== 'undefined' ? window.matchMedia(query).matches : false)
   const [matches, setMatches] = useState(get)
@@ -52,6 +61,7 @@ export function scrollToTarget(target) {
   Com `source`, vira uma transição de elemento compartilhado: o título clicado
   (source.title) recebe o nome `case-title` e "voa" até o h1 do case; a superfície
   colorida (source.surface) vira o topo do case (`case-surface`).
+  Com `source.back` (slug), faz o caminho inverso: o h1 do case volta para a faixa dele na home.
   Os nomes são postos só durante a transição: nome fixo no h1 duplicaria o nome
   quando o case novo vem de outro case (link "próximo projeto") e a transição abortaria.
 */
@@ -77,9 +87,19 @@ export function useTransitionNavigate() {
     (to, source) => {
       const go = () => {
         // flushSync: o DOM novo precisa existir quando o navegador tirar a foto do estado novo
-        flushSync(() => navigate(to))
-        window.scrollTo(0, 0)
-        lenisInstance?.scrollTo(0, { immediate: true })
+        // stop() derruba a inércia: sem isto a rolagem em curso seguia na página nova
+        lenisInstance?.stop()
+        flushSync(() => navigate(to, { state: source?.back ? { open: source.back } : null }))
+        // voltando para a home, para na faixa do projeto de onde a pessoa veio
+        const item = source?.back && document.querySelector(`[data-slug="${source.back}"]`)
+        const cols = item?.closest('.work-cols')
+        const top = item ? (cols ?? item).getBoundingClientRect().top + window.scrollY - (cols ? 20 : 96) : 0
+        // pela função do ScrollTrigger, para o cache de posição dele acompanhar
+        ScrollTrigger.getScrollFunc(window)(top)
+        lenisInstance?.resize()
+        lenisInstance?.start()
+        lenisInstance?.scrollTo(top, { immediate: true, force: true })
+        return item
       }
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       if (!document.startViewTransition || reduce) {
@@ -88,7 +108,7 @@ export function useTransitionNavigate() {
       }
 
       clearMorphNames()
-      const withMorph = Boolean(source?.title)
+      const withMorph = Boolean(source?.title || source?.surface)
       if (withMorph) {
         nameElement(source.title, MORPH_NAMES[0])
         nameElement(source.surface, MORPH_NAMES[1])
@@ -98,13 +118,14 @@ export function useTransitionNavigate() {
 
       const transition = document.startViewTransition(() => {
         clearMorphNames()
-        go()
+        const item = go()
         if (withMorph) {
-          nameElement(document.querySelector('.case-title'), MORPH_NAMES[0])
+          const find = (inHome, inCase) => (item ? item.querySelector(inHome) : document.querySelector(inCase))
+          if (source.title) nameElement(find('.work-title', '.case-title'), MORPH_NAMES[0])
           if (source.surface) {
-            nameElement(document.querySelector('.case-hero__bg'), MORPH_NAMES[1])
-            // o conteúdo do topo vira camada própria, acima da cor, para surgir durante a viagem
-            nameElement(document.querySelector('.case-hero__text'), MORPH_NAMES[2])
+            nameElement(find('.work-bg', '.case-hero__bg'), MORPH_NAMES[1])
+            // o conteúdo vira camada própria, acima da cor, para surgir durante a viagem
+            nameElement(find('.work-open, .work-fold', '.case-hero__text'), MORPH_NAMES[2])
           }
         }
       })

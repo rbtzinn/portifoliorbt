@@ -45,7 +45,11 @@ export default function CaseStudy() {
       <header className="case-hero">
         <div className="case-hero__bg" aria-hidden="true" />
         <div className="case-hero__text">
-        <Link className="back-link case-fade" to="/" onClick={(e) => { e.preventDefault(); go('/') }}>
+        <Link className="back-link case-fade" to="/" onClick={(e) => {
+          e.preventDefault()
+          const hero = e.currentTarget.closest('.case-hero')
+          go('/', { back: slug, title: hero.querySelector('.case-title'), surface: hero.querySelector('.case-hero__bg') })
+        }}>
           <Icon name="left" size={18} /> {t.backToDesk}
         </Link>
         <SplitWords as="h1" text={project.title} className="case-title" />

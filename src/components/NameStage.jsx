@@ -237,7 +237,7 @@ export default function NameStage() {
                 data-on={shown[r] === i ? '' : undefined}
                 tabIndex={-1}
                 aria-hidden="true"
-                onClick={(e) => { e.preventDefault(); go(`/projetos/${p.slug}`) }}
+                onClick={(e) => { e.preventDefault(); go(`/projetos/${p.slug}`, { surface: e.currentTarget }) }}
               >
                 <img src={shotOf(p)} alt="" className={p.gallery?.device === 'phone' ? 'is-phone' : undefined} />
               </Link>

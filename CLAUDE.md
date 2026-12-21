@@ -66,6 +66,12 @@ métrica, `gallery` opcional). Com mais de 6, revise as frações das colunas (7
 
 View Transitions em `useTransitionNavigate(to, source)`: o título clicado vira `case-title` e
 a cor da coluna (`.work-bg`, `.next-project__bg`) vira `case-surface`, até o topo do case.
+Vale nos quatro caminhos: faixa da home, janela do nome (só a cor), "próximo projeto" e a volta
+em "Todos os projetos" (`source.back`: a home abre rolada na faixa do projeto, já aberta). O
+botão voltar do navegador não passa por aqui e troca de página direto.
+Ao testar, confira o destino do título (keyframe final dentro da tela), não só se o grupo
+existe: o ScrollTrigger devolvia a rolagem antiga e o título voava para fora (por isso o
+`refreshInit` em `hooks.js`).
 Nomes só existem durante a transição (`data-vt`). A camada de cor nunca carrega texto.
 O `font-stretch` do título de origem deve ser igual ao do `.case-title` (62%), senão a
 passagem mostra duas formas sobrepostas.

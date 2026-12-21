@@ -1763,6 +1763,29 @@ h3 {
   z-index: 2;
 }
 
+/* sem isto o navegador "segura" a rolagem no rodapé enquanto a página troca */
+.vt-morph {
+  overflow-anchor: none;
+}
+
+/* a navbar fica por cima da cor, sem viajar nem esticar */
+.vt-morph .site-header {
+  view-transition-name: site-header;
+}
+
+::view-transition-group(site-header) {
+  z-index: 3;
+  animation: none;
+}
+
+::view-transition-old(site-header) {
+  display: none;
+}
+
+::view-transition-new(site-header) {
+  animation: none;
+}
+
 ::view-transition-old(case-surface),
 ::view-transition-new(case-surface) {
   height: 100%;
