@@ -1,10 +1,9 @@
-// Conteúdo dos cases. Cada projeto vira um objeto na mesa 3D (campo `object`)
-// e uma página em /projetos/:slug. Textos em PT e EN lado a lado.
+// Conteúdo dos cases: um painel na home e uma página em /projetos/:slug.
+// Textos em PT e EN lado a lado.
 
 export const projects = [
   {
     slug: 'diligencia-360',
-    object: 'dossier',
     color: 'mint',
     title: 'Diligência 360',
     client: 'Administração de Suape',
@@ -18,7 +17,6 @@ export const projects = [
       { value: '46', pt: 'endpoints na API', en: 'API endpoints' },
     ],
     pt: {
-      object: 'Pasta de dossiê e lupa',
       kind: 'Compliance · plataforma full stack',
       role: 'Concepção, design e desenvolvimento full stack',
       summary: 'Due diligence de fornecedores a partir de um CNPJ, do levantamento das fontes até a nota técnica.',
@@ -34,7 +32,6 @@ export const projects = [
       linkLabel: 'Sistema no ar (acesso restrito)',
     },
     en: {
-      object: 'Case file and magnifier',
       kind: 'Compliance · full stack platform',
       role: 'Concept, design and full stack development',
       summary: 'Supplier due diligence from a single company ID, from source gathering to the technical report.',
@@ -52,7 +49,6 @@ export const projects = [
   },
   {
     slug: 'painel-empetur',
-    object: 'monitor',
     color: 'sky',
     title: 'Painel EMPETUR',
     client: 'EMPETUR',
@@ -66,7 +62,6 @@ export const projects = [
       { value: '7', pt: 'visualizações e 4 KPIs', en: 'charts and 4 KPIs' },
     ],
     pt: {
-      object: 'Monitor com o mapa de Pernambuco',
       kind: 'Transparência pública · em produção',
       role: 'Design e desenvolvimento front-end',
       summary: 'Painel de transparência das contratações artísticas do Estado, publicado no site oficial da EMPETUR.',
@@ -81,7 +76,6 @@ export const projects = [
       linkLabel: 'Ver o painel',
     },
     en: {
-      object: 'Monitor with the map of Pernambuco',
       kind: 'Public transparency · in production',
       role: 'Front-end design and development',
       summary: 'Transparency dashboard for the state’s artist contracts, published on EMPETUR’s official website.',
@@ -98,7 +92,6 @@ export const projects = [
   },
   {
     slug: 'matricula-ete',
-    object: 'notebook',
     color: 'butter',
     title: 'Matrícula Online',
     client: 'ETE Chico Science · Escola+',
@@ -117,7 +110,6 @@ export const projects = [
       { value: 'LGPD', pt: 'consentimento antes de qualquer dado', en: 'consent before any personal data' },
     ],
     pt: {
-      object: 'Caderno escolar',
       kind: 'Educação · produto Escola+',
       role: 'Produto, design e desenvolvimento',
       summary: 'O formulário de matrícula que substituiu o Google Forms da ETE Chico Science na matrícula 2027.',
@@ -132,7 +124,6 @@ export const projects = [
       linkLabel: 'Ver o formulário',
     },
     en: {
-      object: 'School notebook',
       kind: 'Education · Escola+ product',
       role: 'Product, design and development',
       summary: 'The enrollment form that replaced Google Forms at ETE Chico Science for the 2027 school year.',
@@ -149,7 +140,6 @@ export const projects = [
   },
   {
     slug: 'app-de-frotas',
-    object: 'key',
     color: 'coral',
     title: 'App de Frotas',
     client: 'Frota pública',
@@ -164,7 +154,6 @@ export const projects = [
       { value: 'Offline', pt: 'fila de envio quando o sinal cai', en: 'queue when the signal drops' },
     ],
     pt: {
-      object: 'Chave de carro',
       kind: 'Operação pública · app mobile',
       role: 'Desenvolvimento mobile e web',
       summary: 'App para pedir, aceitar e acompanhar corridas de uma frota pública, com relatório assinado no fim de cada viagem.',
@@ -178,7 +167,6 @@ export const projects = [
       linkLabel: 'Ver a demo',
     },
     en: {
-      object: 'Car key',
       kind: 'Public operations · mobile app',
       role: 'Mobile and web development',
       summary: 'An app to request, accept and track rides in a public vehicle fleet, with a signed report at the end of each trip.',
@@ -194,7 +182,6 @@ export const projects = [
   },
   {
     slug: 'role-de-bike',
-    object: 'bike',
     color: 'lilac',
     title: 'Rolê de Bike',
     client: 'Rolê de Bike',
@@ -213,7 +200,6 @@ export const projects = [
       { value: 'Pix', pt: 'pagamento com QR Code', en: 'instant payment by QR code' },
     ],
     pt: {
-      object: 'Bicicleta em miniatura',
       kind: 'Eventos · inscrição e pagamento',
       role: 'Design e desenvolvimento',
       summary: 'Site e sistema de inscrição de um passeio ciclístico por Olinda e Recife, usado em 6 edições.',
@@ -228,7 +214,6 @@ export const projects = [
       linkLabel: 'Ver o site',
     },
     en: {
-      object: 'Miniature bicycle',
       kind: 'Events · sign-up and payment',
       role: 'Design and development',
       summary: 'Website and sign-up system for a group bike ride through Olinda and Recife, used across 6 editions.',
@@ -245,7 +230,6 @@ export const projects = [
   },
   {
     slug: 'leitor-rfid',
-    object: 'scanner',
     color: 'pink',
     title: 'Leitor RFID',
     client: 'Novo Atacarejo · Smartracker',
@@ -265,7 +249,6 @@ export const projects = [
       { value: 'O(1)', pt: 'busca por plaqueta', en: 'lookup per asset tag' },
     ],
     pt: {
-      object: 'Leitor RFID de mão',
       kind: 'Varejo · app Android em produção',
       role: 'Desenvolvimento Android (freelance)',
       summary: 'App Android ligado a um leitor RFID UHF que reduziu o inventário de patrimônio de 3 dias para menos de 1.',
@@ -280,7 +263,6 @@ export const projects = [
       linkLabel: 'Ver no GitHub',
     },
     en: {
-      object: 'Handheld RFID reader',
       kind: 'Retail · Android app in production',
       role: 'Android development (freelance)',
       summary: 'An Android app paired with a UHF RFID reader that cut asset stocktaking from 3 days to less than 1.',

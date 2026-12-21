@@ -58,7 +58,7 @@ export function scrollToTarget(target) {
 let morphing = false
 export const isMorphing = () => morphing
 
-const MORPH_NAMES = ['case-title', 'case-surface', 'case-content', 'case-object']
+const MORPH_NAMES = ['case-title', 'case-surface', 'case-content']
 function clearMorphNames() {
   document.querySelectorAll('[data-vt]').forEach((el) => {
     el.style.viewTransitionName = ''
@@ -105,7 +105,6 @@ export function useTransitionNavigate() {
             nameElement(document.querySelector('.case-hero__bg'), MORPH_NAMES[1])
             // o conteúdo do topo vira camada própria, acima da cor, para surgir durante a viagem
             nameElement(document.querySelector('.case-hero__text'), MORPH_NAMES[2])
-            nameElement(document.querySelector('.case-object'), MORPH_NAMES[3])
           }
         }
       })
@@ -119,14 +118,6 @@ export function useTransitionNavigate() {
   )
 }
 
-export function hasWebGL() {
-  try {
-    const canvas = document.createElement('canvas')
-    return Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'))
-  } catch {
-    return false
-  }
-}
 
 // Listas entram como lista: itens em sequência curta, uma vez, ao chegar na tela.
 // O conteúdo é visível por padrão; sem JS ou com movimento reduzido nada some.

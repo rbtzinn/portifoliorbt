@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import gsap from 'gsap'
 import { useLang } from '../i18n.jsx'
@@ -6,10 +6,7 @@ import { findProject, projects } from '../data/projects.js'
 import { SplitWords } from '../components/Chrome.jsx'
 import { isMorphing, useReducedMotion, useStagger, useTransitionNavigate } from '../hooks.js'
 import Icon from '../components/Icon.jsx'
-import { hasWebGL } from '../hooks.js'
 import NotFound from './NotFound.jsx'
-
-const ObjectViewer = lazy(() => import('../components/ObjectViewer.jsx'))
 
 export default function CaseStudy() {
   const { slug } = useParams()
@@ -18,7 +15,6 @@ export default function CaseStudy() {
   const reduce = useReducedMotion()
   const project = findProject(slug)
   const rootRef = useRef(null)
-  const [webgl] = useState(hasWebGL)
   useStagger([slug, lang])
 
   useEffect(() => {
@@ -70,19 +66,6 @@ export default function CaseStudy() {
           {copy.linkLabel} <Icon name="out" size={16} />
         </a>
         </div>
-        {webgl && (
-          <figure className="case-object case-fade">
-            <div className="case-object__canvas" role="img" aria-label={copy.object}>
-              <Suspense fallback={null}>
-                <ObjectViewer object={project.object} reduceMotion={reduce} key={project.slug} />
-              </Suspense>
-            </div>
-            <figcaption>
-              <span>{copy.object}</span>
-              <span className="case-object__hint">{t.caseDrag}</span>
-            </figcaption>
-          </figure>
-        )}
       </header>
 
       {project.shot !== 'none' && (
@@ -158,7 +141,7 @@ export default function CaseStudy() {
           <span className="next-project__title">{next.title}</span>
           <span className="next-project__object">
             <span className="next-project__label">{t.nextProject}</span>
-            {next[lang].object} <Icon name="right" size={20} />
+            {next[lang].kind} <Icon name="right" size={20} />
           </span>
         </span>
       </Link>

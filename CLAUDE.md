@@ -1,6 +1,6 @@
 # Portfólio — Roberto Miranda
 
-Portfólio pessoal. React + Vite + React Three Fiber, CSS escrito à mão com design tokens, PT/EN.
+Portfólio pessoal. React + Vite + GSAP, CSS escrito à mão com design tokens, PT/EN.
 
 ## Comandos
 
@@ -13,8 +13,9 @@ npm run preview  # serve o build
 
 ## Arquitetura
 
-Conceito: **mesa de trabalho em clay 3D**. Cada projeto é um objeto na mesa
-(pasta + lupa, monitor, caderno, chave, bicicleta, leitor RFID) e abre uma página de case.
+Home editorial: nome e frase grandes, índice dos 6 projetos ao lado, e os projetos
+em painéis de tela cheia que se empilham na rolagem. Cada projeto abre uma página de case.
+(A versão anterior era uma mesa 3D em clay; foi descartada por ser pouco intuitiva.)
 
 ```
 index.html                    meta tags, OG, fontes
@@ -22,51 +23,40 @@ vercel.json                   rewrite SPA (rotas /projetos/:slug)
 src/main.jsx                  BrowserRouter + LangProvider
 src/App.jsx                   rotas, header/footer, Lenis
 src/i18n.jsx                  textos de interface PT/EN + idioma salvo (try/catch)
-src/hooks.js                  Lenis, reveal GSAP, View Transitions, WebGL check
+src/hooks.js                  Lenis, stagger de listas, View Transitions com título compartilhado
 src/data/projects.js          conteúdo dos 6 cases (PT/EN), métricas, galeria
 src/data/profile.js           links, experiência, stack
-src/components/Desk.jsx       cena R3F da home: mesa, objetos, hover/clique (lazy)
-src/components/ObjectViewer.jsx  objeto girando no topo do case (lazy)
 src/components/Chrome.jsx     header, footer, LangToggle, SplitWords
-src/pages/Home.jsx            hero com a mesa, números, lista, sobre, contato
+src/components/Icon.jsx       ícones SVG
+src/pages/Home.jsx            hero + índice, pilha de projetos, sobre, contato
 src/pages/CaseStudy.jsx       página de case
 src/styles/main.css           tokens + todos os estilos
 public/assets/media/projects/ prints (.webp) e gallery/ (telas extras)
 ```
 
-Para adicionar um projeto: um item em `data/projects.js` com `object` igual a uma
-chave de `MODELS` em `Desk.jsx`, uma posição em `SPOTS` e a caixa de clique `hit`.
+Para adicionar um projeto: um item em `data/projects.js` (cor em `color`, ao menos 2
+métricas, `gallery` opcional). Painel, índice e case saem sozinhos.
 
-### Mesa 3D
+### Pilha de projetos
 
-- Objetos são primitivas do three/drei (RoundedBox, torus, cylinder). Nada de
-  modelo ou fonte externa: telas e etiquetas são `CanvasTexture`.
-- **Hover/clique ficam numa caixa invisível fixa (`hit`)**, não no objeto. O objeto
-  sobe no hover; se o evento estivesse nele, ele fugia do cursor e o clique caía no vazio.
-- Câmera calcula a distância pelo aspecto do canvas (`Rig`). Não anime `scale` no
-  container do canvas: o R3F mede com `getBoundingClientRect` e fica com o tamanho errado.
-- Mobile/touch: sem sombras dinâmicas, `ContactShadows` com `frames=1`, giro só
-  horizontal com `touch-action: pan-y` para a rolagem da página continuar.
-- `prefers-reduced-motion`: sem flutuação, sem parallax, sem Lenis.
-- Sem WebGL: a lista "Na mesa" continua dando acesso a todos os cases.
-- Acessibilidade: os chips "Na mesa" são links reais; foco/hover neles destaca o objeto.
+- Desktop com altura (`min-width: 900px` e `min-height: 680px`) e sem movimento reduzido:
+  `.stack--sticky`, cada `.panel` é sticky com 100svh. `Home.jsx` mede quanto o painel
+  seguinte já cobriu o atual e passa como `--cover`: o coberto recua (scale até .94) e
+  escurece (`.panel__shade`). Fora disso, cartões normais um abaixo do outro.
+- Mídia do painel: janela de navegador com o host real do link; projetos com galeria
+  de celular (RFID) mostram três telas em moldura de aparelho.
 
 ### Movimento
 
 Um momento autoral só, ligado ao conceito (guia da skill impeccable):
 
-- **Hero preso na rolagem (desktop):** `.hero-wrap--scrolled` tem 230vh e o hero é
-  sticky. `Home.jsx` calcula o progresso `p` (0 a 1), passa por ref para o `Rig` do
-  `Desk.jsx` (câmera vai da vista em ângulo à vista de cima, com smoothstep e damp) e
-  por `--p` para o CSS (nome sobe e desfoca, rodapé some). Acima de .35 a classe
-  `is-scrolled` corta o clique no texto transparente. Em touch, sem WebGL ou com
-  movimento reduzido o hero volta ao normal.
+- **Pilha de projetos** (acima): o momento da rolagem.
 - **Título compartilhado ao abrir um case** (View Transitions, `useTransitionNavigate(to, source)`
-  em `hooks.js`): o título clicado (linha da lista, chip "Na mesa", etiqueta do objeto 3D,
-  "próximo projeto") recebe `case-title` e viaja até o h1 do case. Linha e próximo projeto
-  também passam uma camada só de cor (`.work-row__bg`, `.next-project__bg`) que cresce até
-  `.case-hero__bg` (`case-surface`). O texto e o objeto do topo do case viram camadas
-  `case-content`/`case-object` que sobem por cima da cor no fim.
+  em `hooks.js`): o título clicado (painel, índice do hero, "próximo projeto") recebe
+  `case-title` e viaja até o h1 do case. Painel e próximo projeto também passam uma
+  camada só de cor (`.panel__bg`, `.next-project__bg`) que cresce até `.case-hero__bg`
+  (`case-surface`). O texto do topo do case vira a camada `case-content`, que sobe por
+  cima da cor no fim.
   - Nomes são postos só durante a transição e limpos em `finished` (atributo `data-vt`).
     Nome fixo no h1 duplicaria com o "próximo projeto" e a transição abortaria.
   - `flushSync` no `navigate` dentro do callback: o DOM novo precisa existir na foto.
@@ -76,10 +66,10 @@ Um momento autoral só, ligado ao conceito (guia da skill impeccable):
   - Sem suporte a View Transitions ou com movimento reduzido: navegação direta.
 - Entrada do hero e do case: palavras do título sobem (`SplitWords`), resto em fade curto.
   Tweens `from` em elementos que o CSS também controla precisam de `clearProps`,
-  senão a opacidade inline vence a variável `--p`.
+  senão o estilo inline fica valendo depois da animação.
 - Listas entram como lista (`data-stagger`, `useStagger`): atraso total limitado.
   Não há reveal genérico em seção; o conteúdo é visível sem JS.
-- Hover: o elemento fica parado e um filho se move (linha de projeto, próximo projeto).
+- Hover: o elemento fica parado e um filho se move (índice, mídia do painel, próximo projeto).
 
 ### SplitWords
 
@@ -91,10 +81,11 @@ engole espaço interno).
 Tokens no `:root` de `main.css`. Não introduza valores literais de cor, tamanho
 de fonte ou espaçamento.
 
-- Paleta clay: `--clay-mint/sky/butter/coral/lilac/pink/desk` (espelhada em `CLAY` no Desk.jsx).
+- Cor por projeto: `--clay-mint/sky/butter/coral/lilac/pink` (`color` em projects.js → `--tone`).
+- Botão sobre cor de projeto é `--ink`: amarelo some no painel/case amarelo.
 - Texto: `--ink` cheio em qualquer superfície. `--ink-soft` (.72) só sobre cream e
-  paper (5.4:1 e 5.7:1). Sobre coral, lilac, pink e sky ele reprova AA, por isso o
-  hover colorido das linhas de projeto troca o texto secundário para `--ink`.
+  paper (5.4:1 e 5.7:1). Sobre coral, lilac, pink e sky ele reprova AA: dentro dos
+  painéis e do topo dos cases todo texto vai em `--ink`.
 - Sobre `--ink` (contato, footer) o texto claro vai com alpha ≥ .72.
 - Foco: anel duplo (outline ink + halo paper). Em `.contact` e `footer` inverte.
 - Sombras: `--shadow-1/2/3`, suaves e com deslocamento. Nada de sombra dura
@@ -128,8 +119,9 @@ Mudou cor, tamanho de fonte ou layout? Vale medir em vez de olhar:
 - Contraste real: amostre o pixel do fundo com Playwright e compare com a cor computada.
   `backgroundColor` **não serve**: `.hero` tem fundo em gradiente e o header é translúcido.
 - Ao medir, ignore texto passando sob o header fixo (`top < 104px`).
-- WebGL no Playwright headless: `--use-angle=swiftshader --enable-unsafe-swiftshader`.
-  Imagens com `loading="lazy"` só aparecem no print depois de rolar até elas.
+- Transições: desacelere com CDP `Animation.setPlaybackRate` (0.1) e tire prints em
+  sequência; no tempo normal o headless é lento demais para pegar o meio.
+- Imagens com `loading="lazy"` só aparecem no print depois de rolar até elas.
 - Overflow: compare `scrollWidth` com `clientWidth` de 320px a 2560px.
 - As fontes do Google podem estar bloqueadas no ambiente; para medir com a tipografia
   real, baixe os woff2 e injete via `page.route`.
