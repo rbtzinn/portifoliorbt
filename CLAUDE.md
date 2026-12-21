@@ -1,105 +1,95 @@
 # Portfólio — Roberto Miranda
 
-Portfólio pessoal de página única. React + Vite, CSS escrito à mão com design tokens.
+Portfólio pessoal. React + Vite + React Three Fiber, CSS escrito à mão com design tokens, PT/EN.
 
 ## Comandos
 
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm run build    # vite build + gera o worker do Cloudflare em dist/server
+npm run build    # vite build + worker de SPA fallback para Cloudflare em dist/server
 npm run preview  # serve o build
 ```
 
 ## Arquitetura
 
-O site inteiro é **um componente**: `src/App.jsx` (~500 linhas). Conteúdo (projetos,
-experiência, competências) fica em arrays no topo desse arquivo — não há CMS nem
-arquivo de dados separado. Estilo inteiro em `src/styles/main.css`.
+Conceito: **mesa de trabalho em clay 3D**. Cada projeto é um objeto na mesa
+(pasta + lupa, monitor, caderno, chave, bicicleta, leitor RFID) e abre uma página de case.
 
 ```
-index.html              meta tags, OG, carregamento de fontes
-src/main.jsx            bootstrap do React
-src/App.jsx             dados + markup completo
-src/styles/main.css     tokens + todos os estilos
-public/assets/media/    prints dos projetos (.webp)
-scripts/prepare-sites-build.mjs   worker de SPA fallback para Cloudflare
+index.html                    meta tags, OG, fontes
+vercel.json                   rewrite SPA (rotas /projetos/:slug)
+src/main.jsx                  BrowserRouter + LangProvider
+src/App.jsx                   rotas, header/footer, Lenis
+src/i18n.jsx                  textos de interface PT/EN + idioma salvo (try/catch)
+src/hooks.js                  Lenis, reveal GSAP, View Transitions, WebGL check
+src/data/projects.js          conteúdo dos 6 cases (PT/EN), métricas, galeria
+src/data/profile.js           links, experiência, stack
+src/components/Desk.jsx       cena R3F da home: mesa, objetos, hover/clique (lazy)
+src/components/ObjectViewer.jsx  objeto girando no topo do case (lazy)
+src/components/Chrome.jsx     header, footer, LangToggle, SplitWords
+src/pages/Home.jsx            hero com a mesa, números, lista, sobre, contato
+src/pages/CaseStudy.jsx       página de case
+src/styles/main.css           tokens + todos os estilos
+public/assets/media/projects/ prints (.webp) e gallery/ (telas extras)
 ```
 
-Sem Tailwind. Ele já esteve no projeto, mas com `preflight: false`, zero utility class
-e um theme apontando para variáveis inexistentes — não produzia nada. Foi removido.
-O nome `tailwind.css` virou `main.css`.
+Para adicionar um projeto: um item em `data/projects.js` com `object` igual a uma
+chave de `MODELS` em `Desk.jsx`, uma posição em `SPOTS` e a caixa de clique `hit`.
 
-GSAP + ScrollTrigger fazem o reveal de entrada e o `[data-reveal]` no scroll, sempre
-dentro de `gsap.matchMedia()` com `prefers-reduced-motion: no-preference`.
+### Mesa 3D
+
+- Objetos são primitivas do three/drei (RoundedBox, torus, cylinder). Nada de
+  modelo ou fonte externa: telas e etiquetas são `CanvasTexture`.
+- **Hover/clique ficam numa caixa invisível fixa (`hit`)**, não no objeto. O objeto
+  sobe no hover; se o evento estivesse nele, ele fugia do cursor e o clique caía no vazio.
+- Câmera calcula a distância pelo aspecto do canvas (`Rig`). Não anime `scale` no
+  container do canvas: o R3F mede com `getBoundingClientRect` e fica com o tamanho errado.
+- Mobile/touch: sem sombras dinâmicas, `ContactShadows` com `frames=1`, giro só
+  horizontal com `touch-action: pan-y` para a rolagem da página continuar.
+- `prefers-reduced-motion`: sem flutuação, sem parallax, sem Lenis.
+- Sem WebGL: a lista "Na mesa" continua dando acesso a todos os cases.
+- Acessibilidade: os chips "Na mesa" são links reais; foco/hover neles destaca o objeto.
+
+### Movimento
+
+Um momento autoral só, ligado ao conceito (guia da skill impeccable):
+
+- **Hero preso na rolagem (desktop):** `.hero-wrap--scrolled` tem 230vh e o hero é
+  sticky. `Home.jsx` calcula o progresso `p` (0 a 1), passa por ref para o `Rig` do
+  `Desk.jsx` (câmera vai da vista em ângulo à vista de cima, com smoothstep e damp) e
+  por `--p` para o CSS (nome sobe e desfoca, rodapé some). Acima de .35 a classe
+  `is-scrolled` corta o clique no texto transparente. Em touch, sem WebGL ou com
+  movimento reduzido o hero volta ao normal.
+- Entrada do hero e do case: palavras do título sobem (`SplitWords`), resto em fade curto.
+  Tweens `from` em elementos que o CSS também controla precisam de `clearProps`,
+  senão a opacidade inline vence a variável `--p`.
+- Listas entram como lista (`data-stagger`, `useStagger`): atraso total limitado.
+  Não há reveal genérico em seção; o conteúdo é visível sem JS.
+- Hover: o elemento fica parado e um filho se move (linha de projeto, próximo projeto).
+
+### SplitWords
+
+O espaço entre palavras fica **fora** do `.word` (inline-block com overflow hidden
+engole espaço interno).
 
 ## Sistema de design
 
-Tudo vem dos tokens no `:root` de `main.css`. **Não introduza valores literais** de cor,
-tamanho de fonte ou espaçamento — use ou estenda os tokens.
+Tokens no `:root` de `main.css`. Não introduza valores literais de cor, tamanho
+de fonte ou espaçamento.
 
-### Cor
-
-O contraste depende de sobre qual superfície o texto está. Azul e coral são meio-tom e
-exigem alpha mais alto que ink/paper. Por isso existem três famílias:
-
-| Token | Uso | Alpha mínimo p/ 4.5:1 |
-|---|---|---|
-| `--on-light-1/2/3` | texto escuro sobre paper e cards pastel | .60 |
-| `--on-ink-1/2/3` | texto claro sobre `--ink` | .48 |
-| `--on-blue-1/2/3` | texto claro sobre azul | .84 (7:1 é impossível) |
-
-Regras que saíram de medição, não de gosto:
-
-- **Sobre `--blue` não existe texto secundário suave que passe AA.** Corpo sobre azul
-  vai em força total (`--on-blue-1`).
-- **`.contact` usa `--blue-deep`, não `--blue`.** Coral sobre `--blue` dá 2.34:1; o
-  "Me chama." precisa de 3:1 por ser texto grande. `--blue-deep` leva a 3.28:1.
-- **Sobre `--coral` (`.about`) o texto vai em ink cheio.** Alpha abaixo de .76 reprova.
-- O gradiente do hero é escuro de propósito. A versão anterior clareava até um ponto
-  onde nem paper puro passava 4.5:1.
-
-Divisores: `--rule-1/2/3` (sobre claro) e `--rule-light-1/2/3` (sobre escuro).
-
-### Foco
-
-`:focus-visible` usa **anel duplo** — núcleo `--ink` mais halo `--paper`. Não é
-decoração: nenhuma cor sozinha passa 3:1 em todas as superfícies do site (coral reprova
-em 8, ink em 2, paper em 7). Sobre `.topbar`, `.experience`, `.contact` e `footer` a
-ordem inverte. Se criar uma superfície nova, verifique o anel nela.
-
-### Tipografia
-
-Escala fechada — tamanho, `line-height` e `letter-spacing` andam juntos:
-
-- Display: `--display-1` a `--display-5` + `--leading-display` / `--tracking-display`
-- Título: `--title-1/2/3` + `--leading-title` / `--tracking-title`
-- Corpo: `--body-lg/md/sm` + `--leading-body`
-- Label mono: `--label-md/sm/xs` + `--tracking-label`
-
-**`--label-xs` (.7rem = 11.2px) é piso, não sugestão.** Abaixo disso mono em caixa alta
-com tracking vira ruído. Não crie override de `font-size` menor em media query.
-
-`--display-3` é para heading em coluna larga. `.experience-heading` e `.about-quote`
-vivem em colunas estreitas e usam `--display-4` — usar display-3 ali faz a palavra
-encostar na coluna vizinha.
-
-O `.masthead` (o nome) tem margem de folga calculada para caber **inclusive com a fonte
-de fallback**, e usa `clip-path: inset(0 -100% 0 0)` em vez de `overflow: hidden` para
-que o reveal vertical do GSAP não possa cortar o nome na horizontal. Ao mexer no tamanho
-dele, meça — não estime.
-
-### Layout
-
-`--pad-x` é padding lateral **e** limite de largura ao mesmo tempo:
-
-```css
---pad-x: max(var(--gutter), (100% - var(--page)) / 2);
-```
-
-Toda seção de largura total usa `padding-inline: var(--pad-x)`. `.projects` e
-`.capabilities` limitam por dentro (`width: min(100%, var(--page))`) e usam só
-`--gutter`. Sem isso as seções esticam infinito em ultrawide.
+- Paleta clay: `--clay-mint/sky/butter/coral/lilac/pink/desk` (espelhada em `CLAY` no Desk.jsx).
+- Texto: `--ink` cheio em qualquer superfície. `--ink-soft` (.72) só sobre cream e
+  paper (5.4:1 e 5.7:1). Sobre coral, lilac, pink e sky ele reprova AA, por isso o
+  hover colorido das linhas de projeto troca o texto secundário para `--ink`.
+- Sobre `--ink` (contato, footer) o texto claro vai com alpha ≥ .72.
+- Foco: anel duplo (outline ink + halo paper). Em `.contact` e `footer` inverte.
+- Sombras: `--shadow-1/2/3`, suaves e com deslocamento. Nada de sombra dura
+  (`4px 4px 0`) nem vidro com blur no header.
+- Sem rótulo pequeno acima de título (eyebrow) e sem numeração decorativa 01/02.
+- Mono (`--font-mono`) só para datas. Rótulos de dados em sans 550–650.
+- Ícones em `components/Icon.jsx` (SVG, traço 1.75). Não use setas unicode.
+- `--label-xs` (.7rem) é piso para mono em caixa alta.
 
 ## Fontes
 
@@ -123,16 +113,23 @@ Prints de projeto em WebP, no máximo 1600px de largura. O OG é JPEG 1200×630 
 Mudou cor, tamanho de fonte ou layout? Vale medir em vez de olhar:
 
 - Contraste real: amostre o pixel do fundo com Playwright e compare com a cor computada.
-  `backgroundColor` **não serve** — `.hero` e `.topbar` têm fundo gradiente e retornam
-  transparente.
-- Ao medir, ignore texto que está passando sob o topbar fixo (`top < 104px`) e elementos
-  ocluídos pelos cards sticky (confira com `elementFromPoint`), senão o resultado enche
-  de falso positivo.
+  `backgroundColor` **não serve**: `.hero` tem fundo em gradiente e o header é translúcido.
+- Ao medir, ignore texto passando sob o header fixo (`top < 104px`).
+- WebGL no Playwright headless: `--use-angle=swiftshader --enable-unsafe-swiftshader`.
+  Imagens com `loading="lazy"` só aparecem no print depois de rolar até elas.
 - Overflow: compare `scrollWidth` com `clientWidth` de 320px a 2560px.
 - As fontes do Google podem estar bloqueadas no ambiente; para medir com a tipografia
   real, baixe os woff2 e injete via `page.route`.
 
 ## Skills
+
+### impeccable
+
+Instalada de [`pbakaus/impeccable`](https://github.com/pbakaus/impeccable) em
+`.claude/skills/impeccable/` (`npx skills add pbakaus/impeccable --skill impeccable -a claude-code`).
+Guia de design e movimento; `reference/craft-floor.md` e `reference/animate.md` foram
+aplicados no redesign. O launcher `scripts/impeccable` baixa e executa um binário
+externo: não foi rodado; as regras foram aplicadas lendo os guias.
 
 ### caveman
 

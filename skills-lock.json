@@ -1,11 +1,18 @@
 {
-  "version": 1,
   "skills": {
     "caveman": {
-      "source": "JuliusBrussee/caveman",
-      "sourceType": "github",
+      "computedHash": "b8dfa845022efd49eda28a3806d7bc5b76f0a8b03829ca85de386a0afab1eb4d",
       "skillPath": "skills/caveman/SKILL.md",
-      "computedHash": "2bc96f7c5d3c82f76714d9ec5027ef72518ede527b009a4cab6afd6db339ada9"
+      "source": "JuliusBrussee/caveman",
+      "sourceType": "github"
+    },
+    "impeccable": {
+      "commit": "509ebf43a9540fce3ce67f904ce05768db76649d",
+      "computedHash": "b8aa2b17eacffd2d44122e1fe104c456d1998e3a8272a8ad33329980e9b2113a",
+      "skillPath": ".agents/skills/impeccable/SKILL.md",
+      "source": "pbakaus/impeccable",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
