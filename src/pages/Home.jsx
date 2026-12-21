@@ -51,10 +51,21 @@ function Work() {
     go(`/projetos/${project.slug}`, { title: item.querySelector('.work-title'), surface: item.querySelector('.work-bg') })
   }
 
+  // Escolhe a coluna pela posição final delas, não pelo que está sob o mouse: durante a
+  // abertura as colunas andam, e com mouse rápido o hover comum caía na vizinha.
+  const pick = (e) => {
+    const area = e.currentTarget.getBoundingClientRect()
+    const x = ((e.clientX - area.left) / area.width) * (projects.length + 6) // a aberta vale 7 partes
+    const k = projects.findIndex((p) => p.slug === current)
+    const i = x < k ? Math.floor(x) : x < k + 7 ? k : Math.floor(x - 6)
+    const next = projects[Math.min(projects.length - 1, Math.max(0, i))].slug
+    if (next !== current) setCurrent(next)
+  }
+
   return (
     <section className="work" id="projetos" aria-labelledby="work-title">
       <h2 id="work-title" className="section-title">{t.workTitle}</h2>
-      <ol className={wide ? 'work-cols' : 'work-rows'}>
+      <ol className={wide ? 'work-cols' : 'work-rows'} onPointerMove={wide ? pick : undefined}>
         {projects.map((project) => {
           const on = current === project.slug
           const copy = project[lang]
@@ -75,7 +86,6 @@ function Work() {
                 <Link
                   to={`/projetos/${project.slug}`}
                   className="work-link"
-                  onMouseEnter={() => setCurrent(project.slug)}
                   onFocus={() => setCurrent(project.slug)}
                   onClick={(e) => open(e, project)}
                 >

@@ -56,6 +56,8 @@ métrica, `gallery` opcional). Com mais de 6, revise as frações das colunas (7
 
 - Mouse e ≥1000px: seis colunas, `flex-grow` 7 na aberta e 1 nas outras. O miolo nasce na
   largura final (7/12 do container), então a coluna só o descobre, sem reflow.
+- A coluna sob o mouse é calculada pela posição final (`pick`), não por `mouseenter`: com as
+  colunas em movimento o hover caía na vizinha.
 - Toque ou tela menor: faixas que abrem na altura com botão (`aria-expanded`), e o link do
   case dentro. Ao terminar de abrir, `ScrollTrigger.refresh()`.
 - O `Tour` toca uma vez (5 s) e para; por isso não precisa de botão de pausa.
